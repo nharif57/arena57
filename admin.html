@@ -15,6 +15,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <!-- Firebase SDK v10 Compat -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -27,6 +28,20 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 0; }
+      body.mode-cetak-piagam > *:not(#area-cetak-piagam) { display: none !important; }
+      body.mode-cetak-piagam #area-cetak-piagam {
+        display: block !important;
+        width: 297mm;
+        height: 210mm;
+        position: relative;
+        overflow: hidden;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -43,6 +58,102 @@
       </div>
       <div id="modal-pemenang-opsi" class="space-y-2"></div>
       <button onclick="tutupModalPemenang()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">Batal</button>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT MANUAL PERTANDINGAN -->
+  <div id="modal-edit-match" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-sport text-lg font-bold text-cyan-400">✏️ EDIT MANUAL PERTANDINGAN</h3>
+        <button onclick="tutupModalEditMatch()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <input type="hidden" id="edit-match-id" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Tim A (Hasil Drawing)</label>
+          <select id="edit-tim-a" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Tim B (Hasil Drawing)</label>
+          <select id="edit-tim-b" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Babak</label>
+          <input id="edit-babak" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Lokasi / Lapangan</label>
+          <input id="edit-lokasi" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Tanggal</label>
+          <input id="edit-tanggal" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Jam</label>
+          <input id="edit-jam" type="time" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="tutupModalEditMatch()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Batal</button>
+        <button onclick="simpanEditMatch()" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 hover:bg-cyan-400">💾 Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT PESERTA -->
+  <div id="modal-edit-peserta" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-sport text-base font-bold text-cyan-400">✏️ EDIT PESERTA</h3>
+        <button onclick="tutupModalEditPeserta()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <input type="hidden" id="edit-peserta-id" />
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Nama Peserta / Kelas</label>
+        <input id="edit-peserta-nama" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Kelompok</label>
+        <input id="edit-peserta-kelompok" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="tutupModalEditPeserta()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Batal</button>
+        <button onclick="simpanEditPeserta()" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 hover:bg-cyan-400">💾 Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KOREKSI JUARA MANUAL (OVERRIDE) -->
+  <div id="modal-edit-juara" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-sport text-base font-bold text-amber-400">✏️ INPUT / KOREKSI JUARA</h3>
+        <button onclick="tutupModalEditJuara()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <input type="hidden" id="edit-juara-cabor-id" />
+      <p id="edit-juara-cabor-nama" class="text-xs font-bold text-white"></p>
+      <div>
+        <label class="block text-xs text-amber-300 mb-1">🥇 Juara 1 (Emas)</label>
+        <select id="edit-juara-1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">🥈 Juara 2 (Perak)</label>
+        <select id="edit-juara-2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+      </div>
+      <div>
+        <label class="block text-xs text-amber-600 mb-1">🥉 Juara 3 (Perunggu)</label>
+        <select id="edit-juara-3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="tutupModalEditJuara()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Batal</button>
+        <button onclick="simpanEditJuara()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">💾 Simpan Juara</button>
+      </div>
     </div>
   </div>
 
@@ -170,11 +281,55 @@
 
       <!-- TAB REKAP -->
       <section id="tab-rekap" class="tab-panel hidden space-y-5">
+        <!-- KARTU SOROTAN JUARA UMUM & MEDALI -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-gradient-to-br from-amber-500/20 to-slate-900 border border-amber-500/40 rounded-2xl p-4 flex items-center gap-3">
+            <div class="text-3xl">🏆</div>
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Kandidat Juara Umum</p>
+              <h4 id="juara-umum-nama" class="text-base font-bold text-white">-</h4>
+              <p id="juara-umum-medali" class="text-xs text-amber-200/80">🥇 0 &nbsp;🥈 0 &nbsp;🥉 0</p>
+            </div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cabang Selesai</p>
+              <h4 id="stat-cabor-selesai" class="text-xl font-bold text-emerald-400">0 / 0</h4>
+            </div>
+            <div class="text-2xl">✅</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Medali Terbagi</p>
+              <h4 id="stat-total-medali" class="text-xl font-bold text-cyan-400">0 Medali</h4>
+            </div>
+            <div class="text-2xl">🥇</div>
+          </div>
+        </div>
+
+        <!-- UPLOAD TEMPLATE PIAGAM A4 LANDSCAPE -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <img id="prev-template-piagam" src="" class="w-20 h-14 object-cover rounded-lg border border-slate-700 bg-slate-950 hidden" />
+            <div>
+              <p class="text-xs font-bold text-white">🖼️ Template Piagam (A4 Landscape)</p>
+              <p id="status-template-piagam" class="text-[11px] text-slate-400">Ekspor desain dari Canva sebagai PNG/JPG lalu unggah di sini.</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <label class="px-3 py-2 rounded-xl text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 cursor-pointer hover:bg-cyan-500/30">
+              📤 Upload Template
+              <input type="file" accept="image/png, image/jpeg" onchange="uploadTemplatePiagam(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="hapusTemplatePiagam()" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">🗑️</button>
+          </div>
+        </div>
+
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
               <h2 class="font-sport text-lg font-bold text-amber-400">🏆 Rekap Juara &amp; Ekspor Data Piagam</h2>
-              <p class="text-xs text-slate-400">Otomatis terisi dari hasil Final &amp; Juara 3.</p>
+              <p class="text-xs text-slate-400">Otomatis terisi dari hasil Final &amp; Juara 3 (data penandatangan tersimpan otomatis).</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button onclick="unduhCSVJuara()" class="px-3.5 py-2.5 rounded-xl font-sport font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950">⬇️ Rekap Juara (.CSV)</button>
@@ -190,13 +345,24 @@
             <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Nama 2</label><input id="rekap-nama-2" type="text" placeholder="Nama &amp; gelar..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
           </div>
         </div>
+
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
           <table class="w-full text-left text-xs sm:text-sm border-collapse">
-            <thead><tr class="border-b border-slate-800 text-slate-400 text-xs uppercase"><th class="py-2.5 px-3">Cabang Lomba</th><th class="py-2.5 px-3 text-amber-400">🥇 Juara 1</th><th class="py-2.5 px-3">🥈 Juara 2</th><th class="py-2.5 px-3 text-orange-300">🥉 Juara 3</th><th class="py-2.5 px-3">Status</th></tr></thead>
+            <thead><tr class="border-b border-slate-800 text-slate-400 text-xs uppercase"><th class="py-2.5 px-3">Cabang Lomba</th><th class="py-2.5 px-3 text-amber-400">🥇 Juara 1</th><th class="py-2.5 px-3">🥈 Juara 2</th><th class="py-2.5 px-3 text-orange-300">🥉 Juara 3</th><th class="py-2.5 px-3">Status</th><th class="py-2.5 px-3 text-right">Aksi</th></tr></thead>
             <tbody id="tabel-rekap-juara" class="divide-y divide-slate-800/80"></tbody>
           </table>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-300">📊 Klasemen Perolehan Poin &amp; Medali</span>
+            <div class="flex gap-1.5" id="filter-jenjang-btn">
+              <button type="button" onclick="setFilterJenjang('')" class="px-3 py-1 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">Semua</button>
+              <button type="button" onclick="setFilterJenjang('Kelas 7')" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Kelas 7</button>
+              <button type="button" onclick="setFilterJenjang('Kelas 8')" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Kelas 8</button>
+              <button type="button" onclick="setFilterJenjang('Kelas 9')" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Kelas 9</button>
+            </div>
+          </div>
           <table class="w-full text-left text-xs sm:text-sm border-collapse">
             <thead><tr class="border-b border-slate-800 text-slate-400 text-xs uppercase"><th class="py-2 px-3">Peringkat</th><th class="py-2 px-3">Peserta</th><th class="py-2 px-3">Kelompok</th><th class="py-2 px-3 text-right">Menang</th><th class="py-2 px-3 text-right">Total Poin</th></tr></thead>
             <tbody id="tabel-rekap-klasemen" class="divide-y divide-slate-800/80"></tbody>
@@ -213,6 +379,25 @@
           </div>
           <button onclick="muatTemplateKeFirebase()" class="shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950">📥 Muat Template</button>
         </div>
+
+        <!-- PRATINJAU LANGSUNG (LIVE PREVIEW) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">👁️ Pratinjau Tampilan Live</span>
+            <span id="prev-tema-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Electric Cyan</span>
+          </div>
+          <div class="flex items-center gap-3 pt-1">
+            <img id="prev-logo" src="logo-smpn57.png" onerror="this.style.display='none'" class="w-10 h-10 object-contain rounded-lg bg-slate-950 p-1 border border-slate-800" />
+            <div>
+              <h4 id="prev-nama" class="font-bold text-sm text-white">ARENA57</h4>
+              <p id="prev-subjudul" class="text-xs text-slate-400">Class Meeting SMPN 57 Surabaya</p>
+            </div>
+          </div>
+          <div class="bg-slate-950/90 border border-slate-800 rounded-lg px-3 py-1.5 text-[11px] text-amber-300 truncate">
+            📢 <span id="prev-running">-</span>
+          </div>
+        </div>
+
         <form onsubmit="simpanIdentitas(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label class="block text-xs font-semibold text-slate-300 mb-1">Nama Event</label><input id="cfg-nama" type="text" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" /></div>
@@ -225,17 +410,76 @@
               </select>
             </div>
             <div><label class="block text-xs font-semibold text-slate-300 mb-1">Email Admin Utama (pisahkan koma)</label><input id="cfg-admin-email" type="text" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-cyan-300" /></div>
-            <div class="md:col-span-2 flex items-center gap-4 bg-slate-950/70 border border-slate-800 rounded-xl p-4">
-              <img id="preview-logo" src="logo-smpn57.png" class="w-14 h-14 object-contain rounded-xl bg-slate-900 border border-slate-700 p-1" />
-              <div class="flex-1 space-y-2">
-                <input id="cfg-logo-url" type="text" oninput="document.getElementById('preview-logo').src=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-                <label class="inline-block cursor-pointer px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-cyan-300 border border-slate-700">📁 Pilih Logo<input type="file" accept="image/*" onchange="prosesUploadLogo(event)" class="hidden" /></label>
+
+            <!-- ZONA WAKTU & HITUNG MUNDUR -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Zona Waktu Event</label>
+              <select id="cfg-timezone" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                <option value="WIB|Asia/Jakarta">WIB — Waktu Indonesia Barat (UTC+7)</option>
+                <option value="WITA|Asia/Makassar">WITA — Waktu Indonesia Tengah (UTC+8)</option>
+                <option value="WIT|Asia/Jayapura">WIT — Waktu Indonesia Timur (UTC+9)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Waktu Mulai Event (Countdown)</label>
+              <input id="cfg-mulai" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+            </div>
+
+            <!-- LOGO EVENT BERSIH (TANPA TEKS BASE64) -->
+            <div class="md:col-span-2 bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <img id="preview-logo" src="logo-smpn57.png" class="w-12 h-12 object-contain rounded-lg bg-slate-900 border border-slate-700 p-1" />
+                <div>
+                  <p class="text-xs font-bold text-white">Logo Event / Sekolah</p>
+                  <p id="status-logo-cfg" class="text-[11px] text-slate-400">Logo siap digunakan</p>
+                </div>
+              </div>
+              <input type="hidden" id="cfg-logo-url" />
+              <div class="flex gap-2">
+                <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 cursor-pointer hover:bg-cyan-500/30">
+                  📁 Ganti Logo
+                  <input type="file" accept="image/*" onchange="prosesUploadLogo(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="hapusLogoCfg()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">🗑️</button>
               </div>
             </div>
+
+            <!-- SAKELAR PENGUMUMAN DARURAT -->
+            <div class="md:col-span-2 bg-rose-950/20 border border-rose-500/30 rounded-xl p-3 space-y-2">
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-xs font-bold text-rose-300">🚨 Aktifkan Spanduk Pengumuman Darurat</span>
+                <input id="cfg-urgent-aktif" type="checkbox" class="w-4 h-4 accent-rose-500" />
+              </label>
+              <input id="cfg-urgent-teks" type="text" placeholder="Contoh: Pertandingan ditunda sementara karena hujan..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            </div>
+
             <div class="md:col-span-2"><label class="block text-xs font-semibold text-slate-300 mb-1">Kredit Footer</label><input id="cfg-kredit" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" /></div>
           </div>
           <div class="flex justify-end"><button type="submit" class="px-6 py-2.5 rounded-xl font-sport font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950">💾 SIMPAN PENGATURAN</button></div>
         </form>
+
+        <!-- QR CODE & BACKUP DATABASE -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-4">
+            <div id="wadah-qrcode" class="bg-white p-2 rounded-xl shrink-0"></div>
+            <div class="space-y-2">
+              <p class="text-xs font-bold text-white">📱 QR Code Live Score</p>
+              <p class="text-[11px] text-slate-400">Cetak &amp; tempel di mading agar siswa tinggal scan.</p>
+              <button type="button" onclick="unduhQRCode()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30">📥 Unduh PNG</button>
+            </div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+            <p class="text-xs font-bold text-white">💾 Cadangkan &amp; Pulihkan Data</p>
+            <p class="text-[11px] text-slate-400">Simpan seluruh data event ke file .json atau pulihkan cadangan.</p>
+            <div class="flex gap-2">
+              <button type="button" onclick="eksporBackupJSON()" class="flex-1 py-2 px-3 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30">📥 Backup .JSON</button>
+              <label class="flex-1 py-2 px-3 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 text-center cursor-pointer">
+                📤 Restore .JSON
+                <input type="file" accept=".json" onchange="restoreDatabaseJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- TAB LOMBA -->
@@ -288,12 +532,32 @@
             <h2 class="font-sport text-base font-bold text-amber-400">📋 Impor Massal (Nama | Kelompok)</h2>
             <textarea id="peserta-massal" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-white"></textarea>
             <button type="button" onclick="imporPesertaMassal()" class="w-full py-2.5 rounded-xl font-sport font-bold text-xs bg-amber-500 text-slate-950">📥 IMPOR SEMUA</button>
+            <div class="pt-3 mt-3 border-t border-slate-800 space-y-2">
+              <p class="text-[11px] text-slate-400">Atau gunakan file Excel/CSV untuk impor cepat:</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="unduhTemplatePeserta()" type="button" class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700 hover:bg-slate-700 transition">📥 Unduh Template</button>
+                <label class="py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition text-center cursor-pointer">
+                  📤 Upload CSV
+                  <input type="file" id="upload-csv-peserta" accept=".csv" onchange="uploadTemplatePeserta(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
           </div>
         </div>
         <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
           <div class="flex justify-between gap-2 border-b border-slate-800 pb-3">
             <h2 class="font-sport text-base font-bold text-white">👥 Peserta (<span id="total-peserta">0</span>)</h2>
             <input id="cari-peserta-admin" oninput="renderDaftarPeserta()" type="search" placeholder="Cari..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+          </div>
+          <!-- REKAP JUMLAH & ALAT KELOLA PESERTA -->
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+            <div id="rekap-kelompok-peserta" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
+              <button onclick="eksporPesertaCSV()" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25">📤 Ekspor CSV</button>
+              <select id="pilih-hapus-kelompok" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"><option value="">-- Hapus Kelompok --</option></select>
+              <button onclick="hapusPesertaPerKelompok()" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">🗑️ Hapus</button>
+              <button onclick="hapusSemuaPeserta()" type="button" class="ml-auto px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600/20 text-rose-400 border border-rose-600/40 hover:bg-rose-600/30">⚠️ Kosongkan</button>
+            </div>
           </div>
           <div id="daftar-peserta-admin" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[540px] overflow-y-auto"></div>
         </div>
@@ -361,6 +625,40 @@
               <button type="button" onclick="hapusJadwalPerCabor()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">🗑️ Hapus Cabor Ini</button>
             </div>
           </div>
+
+          <!-- PANEL ALAT BANTU JADWAL -->
+          <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="filter-cari-jadwal" oninput="renderDaftarMatchAdmin()" type="text" placeholder="🔍 Cari nama kelas/tim..." class="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <select id="filter-status-jadwal" onchange="renderDaftarMatchAdmin()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <option value="">Semua Status</option>
+                <option value="upcoming">Belum Main</option>
+                <option value="live">Sedang Live</option>
+                <option value="finished">Selesai</option>
+              </select>
+              <button type="button" onclick="salinJadwalWA()" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30">📋 Salin WA</button>
+              <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700">🖨️ Cetak</button>
+            </div>
+            <details class="bg-slate-900/60 border border-slate-800 rounded-xl p-3">
+              <summary class="text-xs font-bold text-cyan-400 cursor-pointer">⏱️ Pengisi Jam &amp; Lapangan Otomatis (Auto Time-Slot)</summary>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+                <input id="auto-tanggal" type="date" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <input id="auto-jam-mulai" type="time" value="07:30" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <input id="auto-durasi" type="number" value="20" min="5" placeholder="Durasi (menit)" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <input id="auto-lapangan" type="text" value="Lapangan A, Lapangan B" placeholder="Pisahkan koma" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+              </div>
+              <button type="button" onclick="jalankanAutoTimeSlot()" class="mt-2 w-full py-2 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 hover:bg-cyan-400">⚡ Isi Jam &amp; Lapangan Otomatis (Untuk Cabor Terpilih)</button>
+            </details>
+            <details class="bg-slate-900/60 border border-slate-800 rounded-xl p-3">
+              <summary class="text-xs font-bold text-amber-400 cursor-pointer">🔄 Tukar Posisi Tim 1-Klik (Hasil Drawing)</summary>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+                <select id="swap-tim-1" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+                <select id="swap-tim-2" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+                <button type="button" onclick="tukarPosisiTim()" class="py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">🔄 Tukar Sekarang</button>
+              </div>
+            </details>
+          </div>
+
           <div id="daftar-match-admin" class="space-y-2.5"></div>
         </div>
       </section>
@@ -408,15 +706,41 @@
     </main>
   </div>
 
+  <!-- AREA CETAK PIAGAM (TERSEMBUNYI DI LAYAR, MUNCUL SAAT PRINT) -->
+  <div id="area-cetak-piagam" class="hidden bg-white text-slate-900 font-serif">
+    <img id="piagam-bg" src="" class="absolute inset-0 w-full h-full object-cover z-0" />
+    <div class="relative z-10 w-full h-full flex flex-col items-center justify-center text-center px-16 py-12">
+      <p class="text-sm uppercase tracking-[0.25em] text-slate-600 mb-1">Diberikan Kepada:</p>
+      <h1 id="piagam-nama" class="text-4xl font-bold text-slate-900 mb-3">Nama Kelas / Tim</h1>
+      <p class="text-base text-slate-700 max-w-2xl leading-relaxed mb-8">
+        Sebagai <strong id="piagam-juara" class="text-slate-900">JUARA 1</strong> pada cabang lomba
+        <strong id="piagam-cabor" class="text-slate-900">Badminton</strong> dalam rangka kegiatan
+        <span id="piagam-event">CLASS MEETING</span>.
+      </p>
+      <div class="w-full max-w-3xl flex justify-between items-end mt-6 px-8 text-sm">
+        <div class="text-center">
+          <p id="piagam-jab2" class="mb-16">Mengetahui, Kepala Sekolah</p>
+          <p id="piagam-nama2" class="font-bold underline">Nama Kepala Sekolah</p>
+        </div>
+        <div class="text-center">
+          <p id="piagam-kota-tgl" class="mb-1">Surabaya, 5 Desember 2026</p>
+          <p id="piagam-jab1" class="mb-16">Ketua Panitia</p>
+          <p id="piagam-nama1" class="font-bold underline">Nama Ketua Panitia</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="data-master.js"></script>
   <script src="firebase-config.js"></script>
   <script>
     const auth = (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length && typeof firebase.auth === "function") ? firebase.auth() : null;
 
-    let eventConfig = { namaEvent: "ARENA57", subjudul: "Class Meeting SMPN 57 Surabaya", logoUrl: "logo-smpn57.png", runningText: "", warnaAksen: "cyan", kredit: "", adminEmail: "" };
-    let daftarLomba = [], daftarPeserta = [], daftarMatch = [], daftarSponsor = [], dataKlasemen = {};
+    let eventConfig = { namaEvent: "ARENA57", subjudul: "Class Meeting SMPN 57 Surabaya", logoUrl: "logo-smpn57.png", runningText: "", warnaAksen: "cyan", kredit: "", adminEmail: "", timezone: "WIB|Asia/Jakarta", waktuMulai: "", urgentAktif: false, urgentTeks: "" };
+    let daftarLomba = [], daftarPeserta = [], daftarMatch = [], daftarSponsor = [], dataKlasemen = {}, manualWinners = {};
     let currentUser = null, sesiAktif = null, rtdbListenersAttached = false, rtdbReady = { config: false, sports: false }, tabAktif = "skor";
     let filterStatusSkor = "all", matchAktifId = null, lastRenderedMatchKey = "", timerInterval = null, timerDetik = 600, timerJalan = false;
+    let filterJenjangAktif = "", templatePiagamBase64 = "";
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     const buatSlugId = (t) => String(t || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || ("id-" + Date.now());
@@ -518,11 +842,16 @@
         btn.className = `admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${aktif ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}`;
       });
       if (namaTab === "rekap") renderRekapJuara();
+      if (namaTab === "identitas") buatQRCodeLive();
     }
 
-    // --- REKAP, CSV (FIX iOS) & PDF (FIX IFRAME iOS) ---
+    // --- REKAP, JUARA UMUM, OVERRIDE, PIAGAM A4 & FILTER JENJANG ---
     function hitungDataRekapJuara() {
       return daftarLomba.map(c => {
+        const man = manualWinners[c.id];
+        if (man && (man.juara1 || man.juara2 || man.juara3)) {
+          return { cabor: c, j1: man.juara1 || "-", j2: man.juara2 || "-", j3: man.juara3 || "-", status: "✏️ Manual" };
+        }
         const caborMatches = daftarMatch.filter(m => m.caborId === c.id);
         let j1 = "-", j2 = "-", j3 = "-", status = "⏳ Belum Final";
         const multiMatches = caborMatches.filter(m => m.mode === "multi" || (Array.isArray(m.regu) && m.regu.length > 0));
@@ -548,15 +877,120 @@
         .sort((a, b) => b.poin - a.poin || b.menang - a.menang || String(a.nama).localeCompare(String(b.nama)));
     }
 
+    function setFilterJenjang(jenjang) {
+      filterJenjangAktif = jenjang;
+      document.querySelectorAll("#filter-jenjang-btn button").forEach(btn => {
+        const aktif = (jenjang === "" && btn.textContent === "Semua") || btn.textContent === jenjang;
+        btn.className = aktif ? "px-3 py-1 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950" : "px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+      });
+      renderRekapJuara();
+    }
+
     function renderRekapJuara() {
       const tbodyJuara = document.getElementById("tabel-rekap-juara"), tbodyKlas = document.getElementById("tabel-rekap-klasemen");
       if (!tbodyJuara || !tbodyKlas) return;
       const rekap = hitungDataRekapJuara();
-      tbodyJuara.innerHTML = rekap.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-500">Belum ada lomba.</td></tr>` :
-        rekap.map(r => `<tr><td class="py-3 px-3 font-semibold text-white">${esc(r.cabor.ikon || "🏅")} ${esc(r.cabor.nama)}</td><td class="py-3 px-3 font-bold text-amber-400">${esc(r.j1)}</td><td class="py-3 px-3">${esc(r.j2)}</td><td class="py-3 px-3 text-orange-300">${esc(r.j3)}</td><td class="py-3 px-3 text-xs text-slate-400">${esc(r.status)}</td></tr>`).join("");
-      const klas = getDaftarKlasemenUrut();
+
+      // Hitung Statistik Kartu Juara Umum
+      let selesaiCount = 0, totalMedali = 0;
+      const medaliTim = {};
+      const addM = (nama, jenis) => {
+        if (!nama || nama === "-" || nama.includes("Juara 3 Bersama")) return;
+        if (!medaliTim[nama]) medaliTim[nama] = { emas: 0, perak: 0, perunggu: 0 };
+        medaliTim[nama][jenis]++;
+        totalMedali++;
+      };
+      rekap.forEach(r => {
+        if (r.status.includes("Selesai") || r.status.includes("Manual")) selesaiCount++;
+        addM(r.j1, "emas"); addM(r.j2, "perak"); addM(r.j3, "perunggu");
+      });
+      const topJuaraUmum = Object.entries(medaliTim).sort((a, b) => b[1].emas - a[1].emas || b[1].perak - a[1].perak || b[1].perunggu - a[1].perunggu)[0];
+      document.getElementById("juara-umum-nama").textContent = topJuaraUmum ? topJuaraUmum[0] : "-";
+      document.getElementById("juara-umum-medali").textContent = topJuaraUmum ? `🥇 ${topJuaraUmum[1].emas}  🥈 ${topJuaraUmum[1].perak}  🥉 ${topJuaraUmum[1].perunggu}` : "🥇 0  🥈 0  🥉 0";
+      document.getElementById("stat-cabor-selesai").textContent = `${selesaiCount} / ${daftarLomba.length}`;
+      document.getElementById("stat-total-medali").textContent = `${totalMedali} Medali`;
+
+      tbodyJuara.innerHTML = rekap.length === 0 ? `<tr><td colspan="6" class="py-6 text-center text-slate-500">Belum ada lomba.</td></tr>` :
+        rekap.map(r => `<tr><td class="py-3 px-3 font-semibold text-white">${esc(r.cabor.ikon || "🏅")} ${esc(r.cabor.nama)}</td><td class="py-3 px-3 font-bold text-amber-400">${esc(r.j1)}</td><td class="py-3 px-3">${esc(r.j2)}</td><td class="py-3 px-3 text-orange-300">${esc(r.j3)}</td><td class="py-3 px-3 text-xs text-slate-400">${esc(r.status)}</td><td class="py-3 px-3 text-right whitespace-nowrap space-x-1"><button onclick="bukaModalEditJuara('${esc(r.cabor.id)}','${esc(r.cabor.nama)}')" class="px-2 py-1 rounded text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30">✏️ Edit</button><button onclick="cetakPiagam('${esc(r.j1)}','JUARA 1','${esc(r.cabor.nama)}')" class="px-2 py-1 rounded text-[11px] bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">🏅 Piagam</button></td></tr>`).join("");
+
+      const klas = getDaftarKlasemenUrut().filter(t => !filterJenjangAktif || t.kelompok === filterJenjangAktif);
       tbodyKlas.innerHTML = klas.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-500">Belum ada peserta.</td></tr>` :
         klas.map((t, i) => `<tr><td class="py-2 px-3 font-sport font-bold ${i < 3 ? "text-amber-400" : "text-slate-400"}">#${i + 1}</td><td class="py-2 px-3 font-semibold text-white">${esc(t.nama)}</td><td class="py-2 px-3 text-slate-400">${esc(t.kelompok || "-")}</td><td class="py-2 px-3 text-right">${t.menang}</td><td class="py-2 px-3 text-right font-bold text-cyan-400">${t.poin}</td></tr>`).join("");
+    }
+
+    function bukaModalEditJuara(caborId, caborNama) {
+      document.getElementById("edit-juara-cabor-id").value = caborId;
+      document.getElementById("edit-juara-cabor-nama").textContent = "Cabang: " + caborNama;
+      const opsi = `<option value="">-- Belum Ditentukan --</option>` + daftarPeserta.map(p => `<option value="${esc(p.nama)}">${esc(p.nama)}</option>`).join("");
+      ["edit-juara-1", "edit-juara-2", "edit-juara-3"].forEach(id => document.getElementById(id).innerHTML = opsi);
+      const w = manualWinners[caborId] || {};
+      document.getElementById("edit-juara-1").value = w.juara1 || "";
+      document.getElementById("edit-juara-2").value = w.juara2 || "";
+      document.getElementById("edit-juara-3").value = w.juara3 || "";
+      document.getElementById("modal-edit-juara").classList.remove("hidden");
+    }
+    function tutupModalEditJuara() { document.getElementById("modal-edit-juara").classList.add("hidden"); }
+    async function simpanEditJuara() {
+      if (!cekDb()) return;
+      const cid = document.getElementById("edit-juara-cabor-id").value;
+      await db.ref(`manualWinners/${cid}`).set({
+        juara1: document.getElementById("edit-juara-1").value,
+        juara2: document.getElementById("edit-juara-2").value,
+        juara3: document.getElementById("edit-juara-3").value
+      });
+      tutupModalEditJuara(); tampilNotif("Data juara diperbarui!");
+    }
+
+    // Auto-Save Penandatangan
+    ["rekap-kota", "rekap-jabatan-1", "rekap-nama-1", "rekap-jabatan-2", "rekap-nama-2"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", () => {
+        if (!db || !currentUser) return;
+        db.ref("eventConfig/penandatangan").set({
+          kota: document.getElementById("rekap-kota").value,
+          jab1: document.getElementById("rekap-jabatan-1").value,
+          nama1: document.getElementById("rekap-nama-1").value,
+          jab2: document.getElementById("rekap-jabatan-2").value,
+          nama2: document.getElementById("rekap-nama-2").value
+        });
+      });
+    });
+
+    function uploadTemplatePiagam(event) {
+      const file = event.target.files[0]; if (!file || !cekDb()) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas"), maxW = 1600, scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          db.ref("eventConfig/templatePiagam").set(canvas.toDataURL("image/jpeg", 0.85)).then(() => tampilNotif("Template piagam disimpan!"));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function hapusTemplatePiagam() { if (cekDb() && confirm("Hapus template piagam?")) db.ref("eventConfig/templatePiagam").remove(); }
+
+    function cetakPiagam(namaPeserta, juaraKe, namaCabor) {
+      if (!namaPeserta || namaPeserta === "-") return tampilNotif("Juara belum ditentukan.", "err");
+      if (!templatePiagamBase64 && !confirm("Template belum diunggah. Tetap cetak dengan latar putih?")) return;
+      document.getElementById("piagam-bg").src = templatePiagamBase64 || "";
+      document.getElementById("piagam-nama").textContent = namaPeserta;
+      document.getElementById("piagam-juara").textContent = juaraKe;
+      document.getElementById("piagam-cabor").textContent = namaCabor;
+      document.getElementById("piagam-event").textContent = eventConfig.namaEvent || "CLASS MEETING";
+      const kota = document.getElementById("rekap-kota")?.value || "Surabaya";
+      const tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("piagam-kota-tgl").textContent = `${kota}, ${tgl}`;
+      document.getElementById("piagam-jab1").textContent = document.getElementById("rekap-jabatan-1")?.value || "Ketua Panitia";
+      document.getElementById("piagam-nama1").textContent = document.getElementById("rekap-nama-1")?.value || "________________";
+      document.getElementById("piagam-jab2").textContent = document.getElementById("rekap-jabatan-2")?.value || "Mengetahui, Kepala Sekolah";
+      document.getElementById("piagam-nama2").textContent = document.getElementById("rekap-nama-2")?.value || "________________";
+      document.body.classList.add("mode-cetak-piagam");
+      window.print();
+      document.body.classList.remove("mode-cetak-piagam");
     }
 
     function unduhFileCSV(namaFile, barisArray) {
@@ -565,55 +999,38 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url; a.download = namaFile;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
       tampilNotif(`File ${namaFile} diunduh!`);
     }
-
     function unduhCSVJuara() {
       const rows = [["No", "Event", "Cabang", "Peringkat", "Pemenang", "Status"]]; let no = 1;
       hitungDataRekapJuara().forEach(r => [{ l: "Juara 1", n: r.j1 }, { l: "Juara 2", n: r.j2 }, { l: "Juara 3", n: r.j3 }].forEach(p => rows.push([no++, eventConfig.namaEvent, r.cabor.nama, p.l, p.n, r.status])));
       unduhFileCSV(`rekap-juara-${buatSlugId(eventConfig.namaEvent)}.csv`, rows);
     }
-
     function unduhCSVKlasemen() {
       const rows = [["Peringkat", "ID", "Nama", "Kelompok", "Menang", "Poin"]];
       getDaftarKlasemenUrut().forEach((t, i) => rows.push([i + 1, t.id, t.nama, t.kelompok || "", t.menang, t.poin]));
       unduhFileCSV(`klasemen-${buatSlugId(eventConfig.namaEvent)}.csv`, rows);
     }
-
     function cetakPDFRekap() {
       const rekap = hitungDataRekapJuara(), klas = getDaftarKlasemenUrut();
       const kota = document.getElementById("rekap-kota")?.value.trim() || "Surabaya";
       const tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
       const jab1 = document.getElementById("rekap-jabatan-1")?.value.trim() || "Ketua Panitia", nama1 = document.getElementById("rekap-nama-1")?.value.trim() || "________________";
       const jab2 = document.getElementById("rekap-jabatan-2")?.value.trim() || "Kepala Sekolah", nama2 = document.getElementById("rekap-nama-2")?.value.trim() || "________________";
-
       let iframe = document.getElementById("print-frame");
       if (!iframe) { iframe = document.createElement("iframe"); iframe.id = "print-frame"; iframe.style.display = "none"; document.body.appendChild(iframe); }
-
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;color:#0f172a;margin:20px;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:16px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}.ttd{display:flex;justify-content:space-between;margin-top:32px;text-align:center}.sp{height:60px}</style></head><body>
-        <h2>BERITA ACARA &amp; REKAP JUARA — ${esc(eventConfig.namaEvent)}</h2><p>${esc(eventConfig.subjudul)}</p>
-        <table><thead><tr><th>No</th><th>Cabang</th><th>Juara 1</th><th>Juara 2</th><th>Juara 3</th></tr></thead><tbody>${rekap.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.cabor.nama)}</td><td>${esc(r.j1)}</td><td>${esc(r.j2)}</td><td>${esc(r.j3)}</td></tr>`).join("")}</tbody></table>
-        <table><thead><tr><th>#</th><th>Peserta</th><th>Kelompok</th><th>Menang</th><th>Poin</th></tr></thead><tbody>${klas.slice(0, 10).map((t, i) => `<tr><td>#${i + 1}</td><td>${esc(t.nama)}</td><td>${esc(t.kelompok || "-")}</td><td>${t.menang}</td><td>${t.poin}</td></tr>`).join("")}</tbody></table>
-        <div class="ttd"><div><div>&nbsp;</div><div>${esc(jab2)}</div><div class="sp"></div><b>${esc(nama2)}</b></div><div><div>${esc(kota)}, ${esc(tgl)}</div><div>${esc(jab1)}</div><div class="sp"></div><b>${esc(nama1)}</b></div></div>
-      </body></html>`;
-
-      iframe.contentDocument.open();
-      iframe.contentDocument.write(html);
-      iframe.contentDocument.close();
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;color:#0f172a;margin:20px;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:16px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}.ttd{display:flex;justify-content:space-between;margin-top:32px;text-align:center}.sp{height:60px}</style></head><body><h2>BERITA ACARA &amp; REKAP JUARA — ${esc(eventConfig.namaEvent)}</h2><p>${esc(eventConfig.subjudul)}</p><table><thead><tr><th>No</th><th>Cabang</th><th>Juara 1</th><th>Juara 2</th><th>Juara 3</th></tr></thead><tbody>${rekap.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.cabor.nama)}</td><td>${esc(r.j1)}</td><td>${esc(r.j2)}</td><td>${esc(r.j3)}</td></tr>`).join("")}</tbody></table><table><thead><tr><th>#</th><th>Peserta</th><th>Kelompok</th><th>Menang</th><th>Poin</th></tr></thead><tbody>${klas.slice(0, 10).map((t, i) => `<tr><td>#${i + 1}</td><td>${esc(t.nama)}</td><td>${esc(t.kelompok || "-")}</td><td>${t.menang}</td><td>${t.poin}</td></tr>`).join("")}</tbody></table><div class="ttd"><div><div>&nbsp;</div><div>${esc(jab2)}</div><div class="sp"></div><b>${esc(nama2)}</b></div><div><div>${esc(kota)}, ${esc(tgl)}</div><div>${esc(jab1)}</div><div class="sp"></div><b>${esc(nama1)}</b></div></div></body></html>`;
+      iframe.contentDocument.open(); iframe.contentDocument.write(html); iframe.contentDocument.close();
       setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 250);
     }
 
-    // --- KONTROL SKOR & TIMER (FIX DATE.NOW & ATOMIC INCREMENT) ---
+    // --- KONTROL SKOR & TIMER ---
     function renderSkorCaborFilter() {
       const sel = document.getElementById("skor-filter-cabor"); if (!sel) return;
       const sumber = daftarLomba.length > 0 ? daftarLomba : (typeof MASTER_CABOR !== "undefined" ? MASTER_CABOR : []);
       if (sesiAktif?.role === "operator") {
-        const ids = sesiAktif.caborIds || [sesiAktif.caborId];
-        const milik = sumber.filter(x => ids.includes(x.id));
+        const ids = sesiAktif.caborIds || [sesiAktif.caborId], milik = sumber.filter(x => ids.includes(x.id));
         sel.disabled = milik.length <= 1;
         sel.innerHTML = (milik.length > 1 ? `<option value="all">Semua Lomba Saya</option>` : "") + milik.map(c => `<option value="${esc(c.id)}">${esc(c.ikon || "🏅")} ${esc(c.nama)}</option>`).join("");
       } else {
@@ -621,13 +1038,11 @@
         sel.innerHTML = `<option value="all">🏆 Semua Cabang</option>` + sumber.map(c => `<option value="${esc(c.id)}">${esc(c.ikon || "🏅")} ${esc(c.nama)}</option>`).join("");
       }
     }
-
     function setFilterStatusSkor(st) {
       filterStatusSkor = st;
       document.querySelectorAll(".skor-st-btn").forEach(b => { b.className = `skor-st-btn px-2.5 py-1 rounded-lg text-xs font-semibold ${b.dataset.st === st ? "bg-cyan-500 text-slate-950" : "text-slate-400"}`; });
       renderDaftarMatchSkor();
     }
-
     function renderDaftarMatchSkor() {
       const container = document.getElementById("daftar-match-skor"); if (!container) return;
       const cf = document.getElementById("skor-filter-cabor")?.value || "all";
@@ -638,18 +1053,12 @@
       document.getElementById("jumlah-match-skor").textContent = list.length;
       container.innerHTML = list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">Tidak ada pertandingan.</p>` : list.map(m => {
         const c = daftarLomba.find(x => x.id === m.caborId) || { nama: m.caborId, ikon: "🏅" };
-        const st = m.status || "upcoming";
-        const regu = toArrayWithId(m.regu);
+        const st = m.status || "upcoming", regu = toArrayWithId(m.regu);
         const judul = (m.mode === "multi" && regu.length > 0) ? regu.map(r => `${r.nama} (${r.skor ?? 0})`).join(" • ") : `${m.timA || "TBD"} ${st === "upcoming" ? "vs" : `${m.skorA ?? 0}-${m.skorB ?? 0}`} ${m.timB || "TBD"}`;
         return `<button onclick="pilihMatchWasit('${esc(m.id)}')" class="w-full text-left p-3 rounded-xl border ${m.id === matchAktifId ? "bg-cyan-500/15 border-cyan-400" : "bg-slate-950/80 border-slate-800"}"><div class="flex justify-between text-[11px] mb-1"><span class="text-cyan-400 font-semibold">${esc(c.ikon)} ${esc(c.nama)} • ${esc(m.babak)}</span><span class="uppercase text-[10px] text-amber-300">${esc(st)}</span></div><div class="font-semibold text-xs text-white truncate">${esc(judul)}</div></button>`;
       }).join("");
     }
-
-    function pilihMatchWasit(id) {
-      if (matchAktifId !== id) { hentikanTimerLokal(); matchAktifId = id; lastRenderedMatchKey = ""; }
-      renderDaftarMatchSkor(); renderPanelMejaWasit(true);
-    }
-
+    function pilihMatchWasit(id) { if (matchAktifId !== id) { hentikanTimerLokal(); matchAktifId = id; lastRenderedMatchKey = ""; } renderDaftarMatchSkor(); renderPanelMejaWasit(true); }
     function renderPanelMejaWasit(paksa = false) {
       const panel = document.getElementById("panel-meja-wasit"); if (!panel || !matchAktifId) return;
       const m = daftarMatch.find(x => x.id === matchAktifId); if (!m) return;
@@ -664,64 +1073,45 @@
       }
       lastRenderedMatchKey = key;
       if (mesin === "timer-team" && !timerJalan) timerDetik = Number(m.timerSisa ?? 600);
-
       let htmlMesin = "";
-      if (mesin === "timer-team") {
-        htmlMesin = `<div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3"><div class="flex justify-between items-center"><select id="tm-babak" onchange="sinkronDetailTimer()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"><option value="Babak 1">Babak 1</option><option value="Babak 2">Babak 2</option><option value="Extra Time">Extra Time</option></select><div class="flex gap-1.5"><input id="tm-menit-set" type="number" value="10" class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-center text-white"><button type="button" onclick="resetTimerMatch()" class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 text-slate-300">Set</button></div></div><div class="flex justify-between items-center"><div id="tm-display" class="font-sport text-4xl font-bold text-amber-400 tabular-nums">${formatMMSS(timerDetik)}</div><div class="flex gap-2"><button type="button" onclick="mulaiTimerMatch()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">▶ Mulai</button><button type="button" onclick="jedaTimerMatch()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">⏸ Jeda</button></div></div></div>` + renderKontrolDuel1v1(m, "+1 GOL", "-1");
-      } else if (mesin === "rally-set") {
-        htmlMesin = renderKontrolDuel1v1(m, "+1 POIN", "-1");
-      } else if (mesin === "chess") {
-        htmlMesin = `<div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-4"><div class="grid grid-cols-3 text-center items-center"><div class="font-bold">${esc(m.timA)}</div><div class="font-sport text-3xl text-amber-400"><span id="op-val-skorA">${m.skorA ?? 0}</span> : <span id="op-val-skorB">${m.skorB ?? 0}</span></div><div class="font-bold">${esc(m.timB)}</div></div><div class="grid grid-cols-3 gap-2"><button onclick="setHasilCatur('${esc(m.id)}',1,0)" class="py-2.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950">1 - 0</button><button onclick="setHasilCatur('${esc(m.id)}',0.5,0.5)" class="py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300">½ - ½</button><button onclick="setHasilCatur('${esc(m.id)}',0,1)" class="py-2.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950">0 - 1</button></div></div>`;
-      } else {
+      if (mesin === "timer-team") htmlMesin = `<div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3"><div class="flex justify-between items-center"><select id="tm-babak" onchange="sinkronDetailTimer()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"><option value="Babak 1">Babak 1</option><option value="Babak 2">Babak 2</option><option value="Extra Time">Extra Time</option></select><div class="flex gap-1.5"><input id="tm-menit-set" type="number" value="10" class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-center text-white"><button type="button" onclick="resetTimerMatch()" class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 text-slate-300">Set</button></div></div><div class="flex justify-between items-center"><div id="tm-display" class="font-sport text-4xl font-bold text-amber-400 tabular-nums">${formatMMSS(timerDetik)}</div><div class="flex gap-2"><button type="button" onclick="mulaiTimerMatch()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">▶ Mulai</button><button type="button" onclick="jedaTimerMatch()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">⏸ Jeda</button></div></div></div>` + renderKontrolDuel1v1(m, "+1 GOL", "-1");
+      else if (mesin === "rally-set") htmlMesin = renderKontrolDuel1v1(m, "+1 POIN", "-1");
+      else if (mesin === "chess") htmlMesin = `<div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-4"><div class="grid grid-cols-3 text-center items-center"><div class="font-bold">${esc(m.timA)}</div><div class="font-sport text-3xl text-amber-400"><span id="op-val-skorA">${m.skorA ?? 0}</span> : <span id="op-val-skorB">${m.skorB ?? 0}</span></div><div class="font-bold">${esc(m.timB)}</div></div><div class="grid grid-cols-3 gap-2"><button onclick="setHasilCatur('${esc(m.id)}',1,0)" class="py-2.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950">1 - 0</button><button onclick="setHasilCatur('${esc(m.id)}',0.5,0.5)" class="py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300">½ - ½</button><button onclick="setHasilCatur('${esc(m.id)}',0,1)" class="py-2.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950">0 - 1</button></div></div>`;
+      else {
         const list = isMulti ? reguArr : [{ id: "A", nama: m.timA, skor: m.skorA || 0 }, { id: "B", nama: m.timB, skor: m.skorB || 0 }];
         htmlMesin = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${list.map((r, i) => `<div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2"><div class="flex justify-between"><span class="font-bold text-sm">${esc(r.nama)}</span><span id="op-regu-skor-${i}" class="font-sport text-xl text-amber-400">${r.skor ?? 0}</span></div><div class="grid grid-cols-4 gap-1"><button onclick="ubahSkorKuis('${esc(m.id)}',${i},${isMulti},100)" class="py-1.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold">+100</button><button onclick="ubahSkorKuis('${esc(m.id)}',${i},${isMulti},50)" class="py-1.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold">+50</button><button onclick="ubahSkorKuis('${esc(m.id)}',${i},${isMulti},10)" class="py-1.5 rounded bg-cyan-500/20 text-cyan-300 text-xs font-bold">+10</button><button onclick="ubahSkorKuis('${esc(m.id)}',${i},${isMulti},-10)" class="py-1.5 rounded bg-rose-500/20 text-rose-300 text-xs font-bold">-10</button></div></div>`).join("")}</div>`;
       }
-
       panel.innerHTML = `<div class="space-y-4"><div class="border-b border-slate-800 pb-3"><div class="text-xs text-cyan-400 font-semibold">${esc(cabor.ikon)} ${esc(cabor.nama)} • ${esc(m.babak)}</div><h3 class="font-sport text-lg font-bold text-white">${isMulti ? "Multi-Regu" : `${esc(m.timA)} vs ${esc(m.timB)}`}</h3></div>${htmlMesin}<div class="pt-3 border-t border-slate-800 grid grid-cols-3 gap-2">${st !== "finished" ? `<button onclick="klikSelesaikanLaga('${esc(m.id)}')" class="col-span-2 py-3 rounded-xl font-sport font-bold text-sm bg-cyan-500 text-slate-950">✅ SELESAIKAN LAGA</button><button onclick="bukaModalWO('${esc(m.id)}')" class="py-3 rounded-xl font-sport font-bold text-xs bg-amber-500/20 text-amber-300">⚠️ WO</button>` : `<div class="col-span-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2 text-xs text-emerald-300">Pemenang: <b>${esc(m.pemenang)}</b></div><button onclick="bukaKembaliLaga('${esc(m.id)}')" class="py-2 rounded-xl text-xs font-bold bg-slate-800 text-amber-300">↺ Buka</button>`}</div></div>`;
     }
-
     function renderKontrolDuel1v1(m, p, min) {
       return `<div class="grid grid-cols-2 gap-3"><div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 text-center space-y-3"><div class="font-sport text-sm font-bold truncate">${esc(m.timA || "TBD")}</div><div id="op-val-skorA" class="font-sport text-5xl font-bold text-amber-400 tabular-nums">${m.skorA ?? 0}</div><div class="grid grid-cols-3 gap-2"><button onclick="ubahSkor1v1('${esc(m.id)}','A',-1)" class="py-3 rounded-xl bg-slate-800 text-sm font-bold">${min}</button><button onclick="ubahSkor1v1('${esc(m.id)}','A',1)" class="col-span-2 py-3 rounded-xl bg-cyan-500 text-slate-950 text-sm font-bold">${p}</button></div></div><div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 text-center space-y-3"><div class="font-sport text-sm font-bold truncate">${esc(m.timB || "TBD")}</div><div id="op-val-skorB" class="font-sport text-5xl font-bold text-amber-400 tabular-nums">${m.skorB ?? 0}</div><div class="grid grid-cols-3 gap-2"><button onclick="ubahSkor1v1('${esc(m.id)}','B',-1)" class="py-3 rounded-xl bg-slate-800 text-sm font-bold">${min}</button><button onclick="ubahSkor1v1('${esc(m.id)}','B',1)" class="col-span-2 py-3 rounded-xl bg-cyan-500 text-slate-950 text-sm font-bold">${p}</button></div></div></div>`;
     }
-
     async function ubahSkor1v1(matchId, sisi, delta) {
-      if (!cekDb()) return;
-      const m = daftarMatch.find(x => x.id === matchId); if (!m) return;
-      const field = sisi === "A" ? "skorA" : "skorB";
-      if (Number(m[field] || 0) + delta < 0) return;
+      if (!cekDb()) return; const m = daftarMatch.find(x => x.id === matchId); if (!m) return;
+      const field = sisi === "A" ? "skorA" : "skorB"; if (Number(m[field] || 0) + delta < 0) return;
       const updates = { [field]: firebase.database.ServerValue.increment(delta) };
       if ((m.status || "upcoming") === "upcoming") updates.status = "live";
       await db.ref(`matches/${matchId}`).update(updates);
     }
-
     function hentikanTimerLokal() { clearInterval(timerInterval); timerInterval = null; timerJalan = false; }
-    function sinkronDetailTimer() {
-      if (!db || !matchAktifId) return;
-      const b = document.getElementById("tm-babak")?.value || "Babak 1";
-      db.ref(`matches/${matchAktifId}`).update({ babakPeriode: b, timerSisa: timerDetik, detailSkor: `${b} • ${formatMMSS(timerDetik)}` });
-    }
+    function sinkronDetailTimer() { if (!db || !matchAktifId) return; const b = document.getElementById("tm-babak")?.value || "Babak 1"; db.ref(`matches/${matchAktifId}`).update({ babakPeriode: b, timerSisa: timerDetik, detailSkor: `${b} • ${formatMMSS(timerDetik)}` }); }
     function mulaiTimerMatch() {
-      if (!cekDb() || !matchAktifId || timerJalan) return;
-      timerJalan = true; db.ref(`matches/${matchAktifId}/status`).set("live");
+      if (!cekDb() || !matchAktifId || timerJalan) return; timerJalan = true; db.ref(`matches/${matchAktifId}/status`).set("live");
       const targetMs = Date.now() + (timerDetik * 1000);
       timerInterval = setInterval(() => {
-        const sisa = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
-        timerDetik = sisa;
+        const sisa = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000)); timerDetik = sisa;
         const d = document.getElementById("tm-display"); if (d) d.textContent = formatMMSS(sisa);
-        sinkronDetailTimer();
-        if (sisa <= 0) { jedaTimerMatch(); tampilNotif("Waktu habis!"); }
+        sinkronDetailTimer(); if (sisa <= 0) { jedaTimerMatch(); tampilNotif("Waktu habis!"); }
       }, 1000);
     }
     function jedaTimerMatch() { hentikanTimerLokal(); sinkronDetailTimer(); }
     function resetTimerMatch() { hentikanTimerLokal(); timerDetik = Math.max(1, Number(document.getElementById("tm-menit-set")?.value || 10)) * 60; const d = document.getElementById("tm-display"); if (d) d.textContent = formatMMSS(timerDetik); sinkronDetailTimer(); }
     async function setHasilCatur(id, sA, sB) { if (cekDb()) await db.ref(`matches/${id}`).update({ skorA: sA, skorB: sB, status: "live" }); }
     async function ubahSkorKuis(id, idx, isMulti, delta) {
-      if (!cekDb()) return;
-      const m = daftarMatch.find(x => x.id === id); if (!m) return;
+      if (!cekDb()) return; const m = daftarMatch.find(x => x.id === id); if (!m) return;
       if (isMulti) { const regu = toArrayWithId(m.regu).map(r => ({ ...r })); if (regu[idx]) { regu[idx].skor = Number(regu[idx].skor || 0) + delta; await db.ref(`matches/${id}`).update({ regu, status: "live" }); } }
       else { const f = idx === 0 ? "skorA" : "skorB"; await db.ref(`matches/${id}`).update({ [f]: firebase.database.ServerValue.increment(delta), status: "live" }); }
     }
-
     function klikSelesaikanLaga(matchId) {
       const m = daftarMatch.find(x => x.id === matchId); if (!m) return; hentikanTimerLokal();
       const regu = toArrayWithId(m.regu), isMulti = m.mode === "multi" || regu.length > 0;
@@ -747,7 +1137,6 @@
       document.getElementById("modal-pemenang").classList.remove("hidden");
     }
     function tutupModalPemenang() { document.getElementById("modal-pemenang").classList.add("hidden"); }
-
     async function eksekusiSelesaikanLaga(id, wId, wName, wo, lId = "", lName = "") {
       if (!cekDb()) return; const m = daftarMatch.find(x => x.id === id); if (!m) return;
       const u = { [`matches/${id}/status`]: "finished", [`matches/${id}/pemenang`]: wName, [`matches/${id}/pemenangId`]: wId, [`matches/${id}/loserId`]: lId, [`matches/${id}/loserNama`]: lName, [`matches/${id}/isWO`]: Boolean(wo) };
@@ -767,45 +1156,230 @@
       await db.ref("standings").set(st);
     }
 
-    // --- IDENTITAS, LOMBA, PESERTA, JADWAL, SPONSOR, SISTEM ---
-    function isiFormIdentitas() {
-      document.getElementById("cfg-nama").value = eventConfig.namaEvent || ""; document.getElementById("cfg-subjudul").value = eventConfig.subjudul || "";
-      document.getElementById("cfg-running").value = eventConfig.runningText || ""; document.getElementById("cfg-warna").value = eventConfig.warnaAksen || "cyan";
-      document.getElementById("cfg-admin-email").value = eventConfig.adminEmail || currentUser?.email || ""; document.getElementById("cfg-logo-url").value = eventConfig.logoUrl || "";
-      document.getElementById("cfg-kredit").value = eventConfig.kredit || "";
-      if (eventConfig.logoUrl) document.getElementById("preview-logo").src = eventConfig.logoUrl;
+    // --- IDENTITAS EVENT, LIVE PREVIEW, QR CODE & BACKUP/RESTORE ---
+    function updateLivePreview() {
+      document.getElementById("prev-nama").textContent = document.getElementById("cfg-nama")?.value || "ARENA57";
+      document.getElementById("prev-subjudul").textContent = document.getElementById("cfg-subjudul")?.value || "-";
+      document.getElementById("prev-running").textContent = document.getElementById("cfg-running")?.value || "-";
+      document.getElementById("prev-tema-badge").textContent = document.getElementById("cfg-warna")?.selectedOptions[0]?.text || "Electric Cyan";
+      const logo = document.getElementById("cfg-logo-url")?.value || "";
+      const prevLogo = document.getElementById("prev-logo");
+      if (logo) { prevLogo.src = logo; prevLogo.style.display = "block"; } else prevLogo.style.display = "none";
     }
-    function prosesUploadLogo(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), s = Math.min(200 / img.width, 200 / img.height, 1); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); const d = c.toDataURL("image/png"); document.getElementById("cfg-logo-url").value = d; document.getElementById("preview-logo").src = d; }; img.src = ev.target.result; }; r.readAsDataURL(f); }
-    async function simpanIdentitas(e) { e.preventDefault(); if (!cekDb()) return; await db.ref("eventConfig").set({ namaEvent: document.getElementById("cfg-nama").value.trim(), subjudul: document.getElementById("cfg-subjudul").value.trim(), runningText: document.getElementById("cfg-running").value.trim(), warnaAksen: document.getElementById("cfg-warna").value, adminEmail: document.getElementById("cfg-admin-email").value.trim().toLowerCase(), logoUrl: document.getElementById("cfg-logo-url").value.trim(), kredit: document.getElementById("cfg-kredit").value.trim() }); tampilNotif("Tersimpan!"); }
+    ["cfg-nama", "cfg-subjudul", "cfg-running", "cfg-warna"].forEach(id => {
+      const el = document.getElementById(id); if (el) el.addEventListener("input", updateLivePreview);
+    });
+
+    function isiFormIdentitas() {
+      document.getElementById("cfg-nama").value = eventConfig.namaEvent || "";
+      document.getElementById("cfg-subjudul").value = eventConfig.subjudul || "";
+      document.getElementById("cfg-running").value = eventConfig.runningText || "";
+      document.getElementById("cfg-warna").value = eventConfig.warnaAksen || "cyan";
+      document.getElementById("cfg-admin-email").value = eventConfig.adminEmail || currentUser?.email || "";
+      document.getElementById("cfg-logo-url").value = eventConfig.logoUrl || "";
+      document.getElementById("cfg-kredit").value = eventConfig.kredit || "";
+      if (eventConfig.timezone) document.getElementById("cfg-timezone").value = eventConfig.timezone;
+      if (eventConfig.waktuMulai) document.getElementById("cfg-mulai").value = eventConfig.waktuMulai;
+      document.getElementById("cfg-urgent-aktif").checked = Boolean(eventConfig.urgentAktif);
+      document.getElementById("cfg-urgent-teks").value = eventConfig.urgentTeks || "";
+      const img = document.getElementById("preview-logo"), st = document.getElementById("status-logo-cfg");
+      if (eventConfig.logoUrl) { img.src = eventConfig.logoUrl; img.classList.remove("hidden"); st.textContent = "Logo siap digunakan"; }
+      else { img.classList.add("hidden"); st.textContent = "Belum ada logo dipilih"; }
+      updateLivePreview();
+    }
+    function prosesUploadLogo(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas"), s = Math.min(200 / img.width, 200 / img.height, 1);
+          c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const d = c.toDataURL("image/png");
+          document.getElementById("cfg-logo-url").value = d;
+          document.getElementById("preview-logo").src = d; document.getElementById("preview-logo").classList.remove("hidden");
+          document.getElementById("status-logo-cfg").textContent = "Logo siap digunakan";
+          updateLivePreview();
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    }
+    function hapusLogoCfg() {
+      document.getElementById("cfg-logo-url").value = "";
+      document.getElementById("preview-logo").classList.add("hidden");
+      document.getElementById("status-logo-cfg").textContent = "Belum ada logo dipilih";
+      updateLivePreview();
+    }
+    async function simpanIdentitas(e) {
+      e.preventDefault(); if (!cekDb()) return;
+      await db.ref("eventConfig").update({
+        namaEvent: document.getElementById("cfg-nama").value.trim(),
+        subjudul: document.getElementById("cfg-subjudul").value.trim(),
+        runningText: document.getElementById("cfg-running").value.trim(),
+        warnaAksen: document.getElementById("cfg-warna").value,
+        adminEmail: document.getElementById("cfg-admin-email").value.trim().toLowerCase(),
+        logoUrl: document.getElementById("cfg-logo-url").value.trim(),
+        kredit: document.getElementById("cfg-kredit").value.trim(),
+        timezone: document.getElementById("cfg-timezone").value,
+        waktuMulai: document.getElementById("cfg-mulai").value,
+        urgentAktif: document.getElementById("cfg-urgent-aktif").checked,
+        urgentTeks: document.getElementById("cfg-urgent-teks").value.trim()
+      });
+      tampilNotif("Pengaturan tersimpan!");
+    }
+    function buatQRCodeLive() {
+      const w = document.getElementById("wadah-qrcode"); if (!w || typeof QRCode === "undefined") return;
+      w.innerHTML = "";
+      new QRCode(w, { text: window.location.origin + "/index.html", width: 96, height: 96, correctLevel: QRCode.CorrectLevel.M });
+    }
+    function unduhQRCode() {
+      const c = document.querySelector("#wadah-qrcode canvas"); if (!c) return tampilNotif("QR Code belum siap.", "err");
+      const a = document.createElement("a"); a.download = "qrcode-live-arena57.png"; a.href = c.toDataURL("image/png"); a.click();
+    }
+    function restoreDatabaseJSON(event) {
+      const file = event.target.files[0]; if (!file || !cekDb()) return;
+      if (!confirm("⚠️ PERINGATAN: Seluruh data saat ini akan ditimpa dengan isi file backup. Lanjutkan?")) { event.target.value = ""; return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          db.ref().set(data).then(() => { alert("✅ Database berhasil dipulihkan!"); location.reload(); });
+        } catch (err) { tampilNotif("File JSON tidak valid: " + err.message, "err"); }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
     async function muatTemplateKeFirebase() {
       if (!cekDb() || typeof MASTER_CABOR === "undefined" || !confirm("Muat template?")) return;
       const s = {}, p = {}; MASTER_CABOR.forEach((c, i) => s[c.id] = { id: c.id, nama: c.nama, ikon: c.ikon, kategori: c.kategori, mesin: c.mesin, sistem: c.mesin === "quiz" ? "multi" : "knockout", operatorEmail: "", urutan: i + 1 });
       MASTER_TIM.forEach(t => p[t.id] = { id: t.id, nama: t.nama, kelompok: t.jenjang ? `Kelas ${t.jenjang}` : "" });
       await db.ref("sports").update(s); await db.ref("participants").update(p); tampilNotif("Template dimuat!");
     }
+
+    // --- LOMBA ---
     function resetFormLomba() { document.getElementById("lomba-edit-id").value = ""; document.getElementById("lomba-nama").value = ""; document.getElementById("lomba-operator-email").value = ""; }
     function editLomba(id) { const c = daftarLomba.find(x => x.id === id); if (!c) return; document.getElementById("lomba-edit-id").value = c.id; document.getElementById("lomba-ikon").value = c.ikon || "🏅"; document.getElementById("lomba-nama").value = c.nama; document.getElementById("lomba-mesin").value = c.mesin; document.getElementById("lomba-sistem").value = c.sistem; document.getElementById("lomba-operator-email").value = c.operatorEmail || ""; document.getElementById("lomba-kategori").value = c.kategori || ""; document.getElementById("lomba-urutan").value = c.urutan || 1; }
     async function simpanLomba(e) { e.preventDefault(); if (!cekDb()) return; const id = document.getElementById("lomba-edit-id").value.trim() || buatSlugId(document.getElementById("lomba-nama").value); await db.ref(`sports/${id}`).set({ id, nama: document.getElementById("lomba-nama").value.trim(), ikon: document.getElementById("lomba-ikon").value.trim() || "🏅", mesin: document.getElementById("lomba-mesin").value, sistem: document.getElementById("lomba-sistem").value, operatorEmail: document.getElementById("lomba-operator-email").value.trim().toLowerCase(), kategori: document.getElementById("lomba-kategori").value.trim() || "Umum", urutan: Number(document.getElementById("lomba-urutan").value || 1) }); resetFormLomba(); tampilNotif("Lomba tersimpan!"); }
     async function hapusLomba(id) { if (cekDb() && confirm("Hapus lomba?")) await db.ref(`sports/${id}`).remove(); }
     function renderDaftarLomba() { document.getElementById("total-lomba").textContent = daftarLomba.length; document.getElementById("daftar-lomba-admin").innerHTML = daftarLomba.map(c => `<div class="flex justify-between items-center bg-slate-950/80 border border-slate-800 rounded-xl p-3"><div><div class="font-semibold text-sm">${esc(c.ikon)} ${esc(c.nama)}</div><div class="text-[11px] text-slate-400">Operator: ${esc(c.operatorEmail || "Admin")}</div></div><div class="flex gap-1.5"><button onclick="editLomba('${esc(c.id)}')" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-cyan-300">Edit</button><button onclick="hapusLomba('${esc(c.id)}')" class="px-2.5 py-1 rounded bg-rose-500/15 text-xs text-rose-300">Hapus</button></div></div>`).join(""); }
 
-    async function simpanPesertaSatuan(e) { e.preventDefault(); if (!cekDb()) return; const id = document.getElementById("peserta-id").value.trim().replace(/[.#$\[\]\/]/g, "_"); await db.ref(`participants/${id}`).set({ id, nama: document.getElementById("peserta-nama").value.trim(), kelompok: document.getElementById("peserta-kelompok").value.trim() }); document.getElementById("peserta-id").value = ""; document.getElementById("peserta-nama").value = ""; tampilNotif("Peserta ditambah!"); }
+    // --- PESERTA (CSV TEMPLATE, EKSPOR, REKAP, EDIT, HAPUS KELOMPOK) ---
+    async function simpanPesertaSatuan(e) {
+      e.preventDefault(); if (!cekDb()) return;
+      const id = document.getElementById("peserta-id").value.trim().replace(/[.#$\[\]\/]/g, "_");
+      if (daftarPeserta.some(p => p.id === id) && !confirm(`ID "${id}" sudah terdaftar. Timpa data?`)) return;
+      await db.ref(`participants/${id}`).set({ id, nama: document.getElementById("peserta-nama").value.trim(), kelompok: document.getElementById("peserta-kelompok").value.trim() });
+      document.getElementById("peserta-id").value = ""; document.getElementById("peserta-nama").value = ""; tampilNotif("Peserta ditambah!");
+    }
     async function imporPesertaMassal() { if (!cekDb()) return; const u = {}; document.getElementById("peserta-massal").value.split("\n").map(x => x.trim()).filter(Boolean).forEach(b => { const [n, k] = b.split("|").map(s => (s || "").trim()); if (n) { const id = buatSlugId(n).toUpperCase(); u[id] = { id, nama: n, kelompok: k || "Umum" }; } }); await db.ref("participants").update(u); document.getElementById("peserta-massal").value = ""; tampilNotif("Diimpor!"); }
     async function hapusPeserta(id) { if (cekDb() && confirm("Hapus peserta?")) await db.ref(`participants/${id}`).remove(); }
-    function renderDaftarPeserta() { const q = (document.getElementById("cari-peserta-admin")?.value || "").toLowerCase(); document.getElementById("total-peserta").textContent = daftarPeserta.length; document.getElementById("daftar-peserta-admin").innerHTML = daftarPeserta.filter(p => !q || String(p.nama).toLowerCase().includes(q)).map(p => `<div class="flex justify-between items-center bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2"><div><div class="text-xs font-semibold">${esc(p.nama)}</div><div class="text-[10px] text-slate-400">${esc(p.id)}</div></div><button onclick="hapusPeserta('${esc(p.id)}')" class="text-xs text-rose-400">✕</button></div>`).join(""); }
 
+    function unduhTemplatePeserta() {
+      unduhFileCSV("template-peserta-arena57.csv", [["ID", "Nama", "Kelompok"], ["7A", "Kelas 7A", "Kelas 7"], ["7B", "Kelas 7B", "Kelas 7"], ["8A", "Kelas 8A", "Kelas 8"]]);
+    }
+    function uploadTemplatePeserta(event) {
+      const file = event.target.files[0]; if (!file || !cekDb()) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const baris = e.target.result.split(/\r?\n/).filter(b => b.trim() !== "");
+        if (baris.length < 2) { event.target.value = ""; return tampilNotif("File CSV kosong.", "err"); }
+        const updates = {}; let jumlah = 0;
+        for (let i = 1; i < baris.length; i++) {
+          const kolom = baris[i].split(/[,;]/).map(k => k.replace(/^"|"$/g, "").trim());
+          const id = (kolom[0] || "").replace(/[.#$\/\[\]\s]/g, ""), nama = kolom[1] || "", kelompok = kolom[2] || "Umum";
+          if (id && nama) { updates[`participants/${id}`] = { id, nama, kelompok }; jumlah++; }
+        }
+        if (!jumlah) { event.target.value = ""; return tampilNotif("Format CSV tidak valid.", "err"); }
+        const duplikat = Object.keys(updates).filter(k => daftarPeserta.some(p => `participants/${p.id}` === k));
+        if (duplikat.length && !confirm(`⚠️ Ada ${duplikat.length} ID yang sudah ada dan akan ditimpa. Lanjutkan?`)) { event.target.value = ""; return; }
+        db.ref().update(updates).then(() => { tampilNotif(`${jumlah} peserta diimpor!`); event.target.value = ""; });
+      };
+      reader.readAsText(file);
+    }
+    function eksporPesertaCSV() {
+      if (!daftarPeserta.length) return tampilNotif("Belum ada data peserta.", "err");
+      const rows = [["ID", "Nama", "Kelompok"]];
+      daftarPeserta.forEach(p => rows.push([p.id, p.nama, p.kelompok || ""]));
+      unduhFileCSV("daftar-peserta-arena57.csv", rows);
+    }
+    function updateRekapPeserta() {
+      const wadah = document.getElementById("rekap-kelompok-peserta"), selHapus = document.getElementById("pilih-hapus-kelompok");
+      if (!wadah || !selHapus) return;
+      const hitungan = {};
+      daftarPeserta.forEach(p => { const klp = p.kelompok || "Umum"; hitungan[klp] = (hitungan[klp] || 0) + 1; });
+      let html = `<span class="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30">Total: ${daftarPeserta.length}</span>`;
+      let opsiHapus = `<option value="">-- Hapus Kelompok --</option>`;
+      Object.keys(hitungan).sort().forEach(klp => {
+        html += `<span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${esc(klp)}: <b>${hitungan[klp]}</b></span>`;
+        opsiHapus += `<option value="${esc(klp)}">${esc(klp)} (${hitungan[klp]})</option>`;
+      });
+      wadah.innerHTML = html; selHapus.innerHTML = opsiHapus;
+    }
+    function bukaModalEditPeserta(id) {
+      const p = daftarPeserta.find(x => x.id === id); if (!p) return;
+      document.getElementById("edit-peserta-id").value = p.id;
+      document.getElementById("edit-peserta-nama").value = p.nama || "";
+      document.getElementById("edit-peserta-kelompok").value = p.kelompok || "";
+      document.getElementById("modal-edit-peserta").classList.remove("hidden");
+    }
+    function tutupModalEditPeserta() { document.getElementById("modal-edit-peserta").classList.add("hidden"); }
+    async function simpanEditPeserta() {
+      if (!cekDb()) return;
+      const id = document.getElementById("edit-peserta-id").value, nama = document.getElementById("edit-peserta-nama").value.trim(), kelompok = document.getElementById("edit-peserta-kelompok").value.trim() || "Umum";
+      if (!nama) return tampilNotif("Nama tidak boleh kosong.", "err");
+      await db.ref(`participants/${id}`).update({ nama, kelompok }); tutupModalEditPeserta(); tampilNotif("Peserta diperbarui!");
+    }
+    async function hapusPesertaPerKelompok() {
+      if (!cekDb()) return; const klp = document.getElementById("pilih-hapus-kelompok").value;
+      if (!klp || !confirm(`Hapus semua peserta di "${klp}"?`)) return;
+      const u = {}; daftarPeserta.filter(p => (p.kelompok || "Umum") === klp).forEach(p => u[`participants/${p.id}`] = null);
+      await db.ref().update(u); tampilNotif(`Kelompok "${klp}" dihapus.`);
+    }
+    async function hapusSemuaPeserta() {
+      if (cekDb() && daftarPeserta.length && confirm("⚠️ Semua data peserta akan dihapus permanen. Lanjutkan?")) {
+        await db.ref("participants").remove(); tampilNotif("Semua peserta dikosongkan.");
+      }
+    }
+    function renderDaftarPeserta() {
+      updateRekapPeserta();
+      const q = (document.getElementById("cari-peserta-admin")?.value || "").toLowerCase();
+      document.getElementById("total-peserta").textContent = daftarPeserta.length;
+      document.getElementById("daftar-peserta-admin").innerHTML = daftarPeserta.filter(p => !q || String(p.nama).toLowerCase().includes(q)).map(p => `<div class="flex justify-between items-center bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2"><div><div class="text-xs font-semibold">${esc(p.nama)}</div><div class="text-[10px] text-slate-400">${esc(p.id)} • ${esc(p.kelompok || "Umum")}</div></div><div class="flex gap-1.5"><button onclick="bukaModalEditPeserta('${esc(p.id)}')" class="px-2 py-1 rounded bg-cyan-500/15 text-xs text-cyan-300">✏️</button><button onclick="hapusPeserta('${esc(p.id)}')" class="px-2 py-1 rounded bg-rose-500/15 text-xs text-rose-400">✕</button></div></div>`).join("");
+    }
+
+    // --- JADWAL (BYE, EDIT MANUAL, BENTROK, AUTO-SLOT, SWAP, SALIN WA) ---
     function perbaruiOpsiJadwal() {
       const oc = daftarLomba.map(c => `<option value="${esc(c.id)}">${esc(c.ikon)} ${esc(c.nama)}</option>`).join("");
       document.getElementById("gen-cabor").innerHTML = oc; document.getElementById("man-cabor").innerHTML = oc; document.getElementById("filter-jadwal-cabor").innerHTML = `<option value="all">Semua</option>` + oc;
       const sorted = [...daftarPeserta].sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
       document.getElementById("gen-checklist-peserta").innerHTML = sorted.map(p => `<label class="flex items-center gap-1.5 bg-slate-900 px-2 py-1 rounded border border-slate-800"><input type="checkbox" value="${esc(p.id)}" checked onchange="hitungPesertaTerpilih()" class="gen-chk"><span>${esc(p.nama)}</span></label>`).join("");
       hitungPesertaTerpilih();
-      const op = `<option value="">-- Pilih --</option>` + sorted.map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join("");
-      document.getElementById("man-tim-a").innerHTML = op; document.getElementById("man-tim-b").innerHTML = op; document.querySelectorAll(".man-regu-select").forEach(s => s.innerHTML = op);
+      const op = `<option value="">-- Pilih --</option><option value="BYE">🏳️ BYE (Lolos Otomatis)</option>` + sorted.map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join("");
+      document.getElementById("man-tim-a").innerHTML = op; document.getElementById("man-tim-b").innerHTML = op;
+      document.querySelectorAll(".man-regu-select").forEach(s => s.innerHTML = `<option value="">-- Pilih --</option>` + sorted.map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join(""));
+      const opSwap = `<option value="">-- Pilih Tim --</option>` + sorted.map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join("");
+      if (document.getElementById("swap-tim-1")) { document.getElementById("swap-tim-1").innerHTML = opSwap; document.getElementById("swap-tim-2").innerHTML = opSwap; }
     }
     function pilihSemuaPesertaGen(s) { document.querySelectorAll(".gen-chk").forEach(e => e.checked = s); hitungPesertaTerpilih(); }
     function hitungPesertaTerpilih() { const n = document.querySelectorAll(".gen-chk:checked").length; document.getElementById("hitung-terpilih").textContent = n; }
     function toggleModeManual() { const m = document.getElementById("man-mode").value; document.getElementById("box-man-1v1").classList.toggle("hidden", m !== "1v1"); document.getElementById("box-man-multi").classList.toggle("hidden", m !== "multi"); }
+
+    function cekBentrokJadwal(tanggal, jam, lokasi, timAId, timBId, ignoreMatchId = "") {
+      if (!tanggal || !jam) return null;
+      const bentrok = [];
+      daftarMatch.forEach(m => {
+        if (m.id === ignoreMatchId) return;
+        if (m.tanggal === tanggal && m.jam === jam) {
+          if (lokasi && m.lokasi && m.lokasi.toLowerCase() === lokasi.toLowerCase()) bentrok.push(`Lapangan "${lokasi}" sudah dipakai (${m.timA} vs ${m.timB})`);
+          if (timAId && timAId !== "BYE" && (m.timAId === timAId || m.timBId === timAId)) bentrok.push(`Tim A sudah ada jadwal di jam ${jam} (${m.caborId})`);
+          if (timBId && timBId !== "BYE" && (m.timAId === timBId || m.timBId === timBId)) bentrok.push(`Tim B sudah ada jadwal di jam ${jam} (${m.caborId})`);
+        }
+      });
+      return bentrok.length ? bentrok.join("\n• ") : null;
+    }
+
     async function generateBaganGugur(e) {
       e.preventDefault(); if (!cekDb()) return;
       const cid = document.getElementById("gen-cabor").value, ids = [...document.querySelectorAll(".gen-chk:checked")].map(x => x.value);
@@ -835,18 +1409,110 @@
       rounds.flat().forEach(m => u[m.id] = m);
       await db.ref("matches").update(u); tampilNotif("Bagan dibuat!");
     }
+
     async function simpanJadwalManual(e) {
       e.preventDefault(); if (!cekDb()) return;
       const cid = document.getElementById("man-cabor").value, mode = document.getElementById("man-mode").value, id = `${cid}_MAN_${Date.now().toString(36)}`;
-      const p = { id, caborId: cid, babak: document.getElementById("man-babak").value, urutanBabak: 1, status: "upcoming", mode, tanggal: document.getElementById("man-tanggal").value, jam: document.getElementById("man-jam").value, lokasi: document.getElementById("man-lokasi").value };
-      if (mode === "1v1") { const a = daftarPeserta.find(x => x.id === document.getElementById("man-tim-a").value), b = daftarPeserta.find(x => x.id === document.getElementById("man-tim-b").value); p.timAId = a?.id || ""; p.timA = a?.nama || "TBD"; p.skorA = 0; p.timBId = b?.id || ""; p.timB = b?.nama || "TBD"; p.skorB = 0; }
-      else { p.regu = [...document.querySelectorAll(".man-regu-select")].map(s => daftarPeserta.find(x => x.id === s.value)).filter(Boolean).map(x => ({ id: x.id, nama: x.nama, skor: 0 })); }
+      const tgl = document.getElementById("man-tanggal").value, jam = document.getElementById("man-jam").value, lok = document.getElementById("man-lokasi").value;
+      const p = { id, caborId: cid, babak: document.getElementById("man-babak").value, urutanBabak: 1, status: "upcoming", mode, tanggal: tgl, jam, lokasi: lok };
+      if (mode === "1v1") {
+        const valA = document.getElementById("man-tim-a").value, valB = document.getElementById("man-tim-b").value;
+        const bentrok = cekBentrokJadwal(tgl, jam, lok, valA, valB);
+        if (bentrok && !confirm("⚠️ Terdeteksi bentrok:\n• " + bentrok + "\n\nTetap simpan?")) return;
+        const a = daftarPeserta.find(x => x.id === valA), b = daftarPeserta.find(x => x.id === valB);
+        p.timAId = valA || ""; p.timA = valA === "BYE" ? "BYE" : (a?.nama || "TBD"); p.skorA = 0;
+        p.timBId = valB || ""; p.timB = valB === "BYE" ? "BYE" : (b?.nama || "TBD"); p.skorB = 0;
+      } else {
+        p.regu = [...document.querySelectorAll(".man-regu-select")].map(s => daftarPeserta.find(x => x.id === s.value)).filter(Boolean).map(x => ({ id: x.id, nama: x.nama, skor: 0 }));
+      }
       await db.ref(`matches/${id}`).set(p); tampilNotif("Jadwal ditambah!");
     }
+
+    function bukaModalEditMatch(matchId) {
+      const m = daftarMatch.find(x => x.id === matchId); if (!m) return;
+      document.getElementById("edit-match-id").value = m.id;
+      document.getElementById("edit-babak").value = m.babak || "";
+      document.getElementById("edit-lokasi").value = m.lokasi || "";
+      document.getElementById("edit-tanggal").value = m.tanggal || "";
+      document.getElementById("edit-jam").value = m.jam || "";
+      const opsi = `<option value="">-- TBD / Kosong --</option><option value="BYE">🏳️ BYE (Lolos Otomatis)</option>` + daftarPeserta.map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join("");
+      const selA = document.getElementById("edit-tim-a"), selB = document.getElementById("edit-tim-b");
+      selA.innerHTML = opsi; selB.innerHTML = opsi; selA.value = m.timAId || ""; selB.value = m.timBId || "";
+      document.getElementById("modal-edit-match").classList.remove("hidden");
+    }
+    function tutupModalEditMatch() { document.getElementById("modal-edit-match").classList.add("hidden"); }
+    async function simpanEditMatch() {
+      if (!cekDb()) return;
+      const id = document.getElementById("edit-match-id").value, timAId = document.getElementById("edit-tim-a").value, timBId = document.getElementById("edit-tim-b").value;
+      const tgl = document.getElementById("edit-tanggal").value, jam = document.getElementById("edit-jam").value, lok = document.getElementById("edit-lokasi").value.trim();
+      const bentrok = cekBentrokJadwal(tgl, jam, lok, timAId, timBId, id);
+      if (bentrok && !confirm("⚠️ Terdeteksi bentrok:\n• " + bentrok + "\n\nTetap simpan?")) return;
+      const objA = daftarPeserta.find(p => p.id === timAId), objB = daftarPeserta.find(p => p.id === timBId);
+      await db.ref(`matches/${id}`).update({
+        timAId: timAId || "", timA: timAId === "BYE" ? "BYE" : (objA ? objA.nama : "TBD"),
+        timBId: timBId || "", timB: timBId === "BYE" ? "BYE" : (objB ? objB.nama : "TBD"),
+        babak: document.getElementById("edit-babak").value.trim(), lokasi: lok, tanggal: tgl, jam
+      });
+      tutupModalEditMatch(); tampilNotif("Jadwal diperbarui!");
+    }
+
+    async function jalankanAutoTimeSlot() {
+      if (!cekDb()) return;
+      const caborId = document.getElementById("filter-jadwal-cabor").value, tgl = document.getElementById("auto-tanggal").value, jamAwal = document.getElementById("auto-jam-mulai").value;
+      const durasi = parseInt(document.getElementById("auto-durasi").value, 10) || 20, lapList = document.getElementById("auto-lapangan").value.split(",").map(s => s.trim()).filter(Boolean);
+      if (!tgl || !jamAwal || !lapList.length) return tampilNotif("Lengkapi tanggal, jam, & lapangan.", "err");
+      const target = daftarMatch.filter(m => (caborId === "all" || m.caborId === caborId) && m.status !== "finished");
+      if (!target.length) return tampilNotif("Tidak ada jadwal aktif.", "err");
+      const [jamH, jamM] = jamAwal.split(":").map(Number); let totalMenit = jamH * 60 + jamM; const updates = {};
+      target.forEach((m, idx) => {
+        const lap = lapList[idx % lapList.length]; if (idx > 0 && idx % lapList.length === 0) totalMenit += durasi;
+        const hh = String(Math.floor(totalMenit / 60) % 24).padStart(2, "0"), mm = String(totalMenit % 60).padStart(2, "0");
+        updates[`matches/${m.id}/tanggal`] = tgl; updates[`matches/${m.id}/jam`] = `${hh}:${mm}`; updates[`matches/${m.id}/lokasi`] = lap;
+      });
+      await db.ref().update(updates); tampilNotif(`Berhasil mengisi ${target.length} jadwal!`);
+    }
+
+    async function tukarPosisiTim() {
+      if (!cekDb()) return;
+      const id1 = document.getElementById("swap-tim-1").value, id2 = document.getElementById("swap-tim-2").value;
+      if (!id1 || !id2 || id1 === id2) return tampilNotif("Pilih dua tim berbeda.", "err");
+      const p1 = daftarPeserta.find(p => p.id === id1), p2 = daftarPeserta.find(p => p.id === id2), updates = {}; let jumlah = 0;
+      daftarMatch.forEach(m => {
+        if (m.status === "finished") return;
+        if (m.timAId === id1) { updates[`matches/${m.id}/timAId`] = id2; updates[`matches/${m.id}/timA`] = p2.nama; jumlah++; }
+        else if (m.timAId === id2) { updates[`matches/${m.id}/timAId`] = id1; updates[`matches/${m.id}/timA`] = p1.nama; jumlah++; }
+        if (m.timBId === id1) { updates[`matches/${m.id}/timBId`] = id2; updates[`matches/${m.id}/timB`] = p2.nama; jumlah++; }
+        else if (m.timBId === id2) { updates[`matches/${m.id}/timBId`] = id1; updates[`matches/${m.id}/timB`] = p1.nama; jumlah++; }
+      });
+      if (!jumlah) return tampilNotif("Kedua tim belum memiliki jadwal aktif.", "err");
+      await db.ref().update(updates); tampilNotif(`Posisi ${p1.nama} & ${p2.nama} ditukar!`);
+    }
+
+    function salinJadwalWA() {
+      const tz = (eventConfig.timezone || "WIB|Asia/Jakarta").split("|")[0];
+      const f = document.getElementById("filter-jadwal-cabor").value || "all";
+      const list = daftarMatch.filter(m => f === "all" || m.caborId === f);
+      if (!list.length) return tampilNotif("Belum ada jadwal.", "err");
+      let teks = `*JADWAL PERTANDINGAN ${eventConfig.namaEvent || "ARENA57"}*\n\n`;
+      list.forEach((m, i) => {
+        const waktu = m.jam ? `${m.jam} ${tz}` : "TBA";
+        teks += `${i + 1}. [${m.caborId || "-"} - ${m.babak || "-"}]\n   *${m.timA} vs ${m.timB}*\n   🕒 ${m.tanggal || "-"} | ${waktu} | 📍 ${m.lokasi || "-"}\n\n`;
+      });
+      navigator.clipboard.writeText(teks).then(() => tampilNotif("Jadwal disalin! Siap ditempel ke WhatsApp."));
+    }
+
     function renderDaftarMatchAdmin() {
-      const f = document.getElementById("filter-jadwal-cabor").value || "all", list = daftarMatch.filter(m => f === "all" || m.caborId === f);
+      const f = document.getElementById("filter-jadwal-cabor").value || "all";
+      const q = (document.getElementById("filter-cari-jadwal")?.value || "").toLowerCase();
+      const stFilter = document.getElementById("filter-status-jadwal")?.value || "";
+      const tz = (eventConfig.timezone || "WIB|Asia/Jakarta").split("|")[0];
+      const list = daftarMatch.filter(m =>
+        (f === "all" || m.caborId === f) &&
+        (!stFilter || (m.status || "upcoming") === stFilter) &&
+        (!q || String(m.timA || "").toLowerCase().includes(q) || String(m.timB || "").toLowerCase().includes(q))
+      );
       document.getElementById("total-match-admin").textContent = list.length;
-      document.getElementById("daftar-match-admin").innerHTML = list.map(m => `<div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex justify-between items-center"><div><div class="text-xs text-cyan-400">${esc(m.caborId)} • ${esc(m.babak)}</div><div class="text-sm font-bold">${m.mode === "multi" ? "Multi-Regu" : `${esc(m.timA)} vs ${esc(m.timB)}`}</div></div><button onclick="hapusSatuMatch('${esc(m.id)}')" class="px-2.5 py-1 rounded bg-rose-500/15 text-xs text-rose-300">Hapus</button></div>`).join("");
+      document.getElementById("daftar-match-admin").innerHTML = list.map(m => `<div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex justify-between items-center gap-2"><div><div class="text-xs text-cyan-400">${esc(m.caborId)} • ${esc(m.babak)} ${m.jam ? `• ${esc(m.jam)} ${tz}` : ""}</div><div class="text-sm font-bold">${m.mode === "multi" ? "Multi-Regu" : `${esc(m.timA)} vs ${esc(m.timB)}`}</div></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="bukaModalEditMatch('${esc(m.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">✏️ Edit</button><button onclick="hapusSatuMatch('${esc(m.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">🗑️ Hapus</button></div></div>`).join("");
     }
     async function hapusSatuMatch(id) { if (cekDb() && confirm("Hapus?")) { await db.ref(`matches/${id}`).remove(); await hitungUlangKlasemenDariMatches(); } }
     async function hapusJadwalPerCabor() { const c = document.getElementById("filter-jadwal-cabor").value; if (c === "all" || !confirm("Hapus semua jadwal cabor ini?")) return; const u = {}; daftarMatch.filter(m => m.caborId === c).forEach(m => u[m.id] = null); await db.ref("matches").update(u); await hitungUlangKlasemenDariMatches(); }
@@ -858,17 +1524,38 @@
     function renderDaftarSponsor() { document.getElementById("total-sponsor").textContent = daftarSponsor.length; document.getElementById("daftar-sponsor-admin").innerHTML = daftarSponsor.map(s => `<div class="flex justify-between items-center bg-slate-950/80 border border-slate-800 rounded-xl p-3"><div class="flex items-center gap-3"><img src="${esc(s.logoUrl)}" class="w-10 h-10 object-contain bg-white rounded p-1"><div><div class="text-sm font-bold">${esc(s.nama)}</div><div class="text-[11px] text-slate-400">${esc(s.keterangan || "")}</div></div></div><button onclick="hapusSponsor('${esc(s.id)}')" class="text-xs text-rose-300">Hapus</button></div>`).join(""); }
 
     // --- BACKUP & RESET ---
-    async function eksporBackupJSON() { if (!cekDb()) return; const s = await db.ref("/").get(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(s.val() || {}, null, 2)], { type: "application/json" })); a.download = `backup-arena57.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+    async function eksporBackupJSON() { if (!cekDb()) return; const s = await db.ref("/").get(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(s.val() || {}, null, 2)], { type: "application/json" })); a.download = `backup-arena57-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
     async function resetNodeFirebase(n, l) { if (cekDb() && confirm(`Reset ${l}?`)) await db.ref(n).remove(); }
     async function resetSemuaEvent() { if (cekDb() && confirm("Hapus SEMUA data?")) { await db.ref("matches").remove(); await db.ref("standings").remove(); await db.ref("participants").remove(); await db.ref("sports").remove(); } }
 
     function muatListenerRTDB() {
       if (!db || rtdbListenersAttached) return; rtdbListenersAttached = true;
-      db.ref("eventConfig").on("value", s => { if (s.exists()) eventConfig = { ...eventConfig, ...s.val() }; rtdbReady.config = true; isiFormIdentitas(); evaluasiSesiAuth(); });
+      db.ref("eventConfig").on("value", s => {
+        if (s.exists()) {
+          const val = s.val();
+          eventConfig = { ...eventConfig, ...val };
+          templatePiagamBase64 = val.templatePiagam || "";
+          const img = document.getElementById("prev-template-piagam"), st = document.getElementById("status-template-piagam");
+          if (img && st) {
+            if (templatePiagamBase64) { img.src = templatePiagamBase64; img.classList.remove("hidden"); st.textContent = "Template A4 Landscape siap digunakan"; }
+            else { img.classList.add("hidden"); st.textContent = "Ekspor desain dari Canva sebagai PNG/JPG lalu unggah di sini."; }
+          }
+          if (val.penandatangan) {
+            const p = val.penandatangan;
+            if (p.kota) document.getElementById("rekap-kota").value = p.kota;
+            if (p.jab1) document.getElementById("rekap-jabatan-1").value = p.jab1;
+            if (p.nama1) document.getElementById("rekap-nama-1").value = p.nama1;
+            if (p.jab2) document.getElementById("rekap-jabatan-2").value = p.jab2;
+            if (p.nama2) document.getElementById("rekap-nama-2").value = p.nama2;
+          }
+        }
+        rtdbReady.config = true; isiFormIdentitas(); evaluasiSesiAuth();
+      });
       db.ref("sports").on("value", s => { daftarLomba = toArrayWithId(s.val()).sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99)); rtdbReady.sports = true; renderDaftarLomba(); perbaruiOpsiJadwal(); renderSkorCaborFilter(); renderDaftarMatchSkor(); renderRekapJuara(); evaluasiSesiAuth(); });
       db.ref("participants").on("value", s => { daftarPeserta = toArrayWithId(s.val()); renderDaftarPeserta(); perbaruiOpsiJadwal(); renderRekapJuara(); });
       db.ref("matches").on("value", s => { daftarMatch = toArrayWithId(s.val()); renderDaftarMatchAdmin(); renderDaftarMatchSkor(); renderRekapJuara(); if (matchAktifId) renderPanelMejaWasit(false); });
       db.ref("standings").on("value", s => { dataKlasemen = s.val() || {}; renderRekapJuara(); });
+      db.ref("manualWinners").on("value", s => { manualWinners = s.val() || {}; renderRekapJuara(); });
       db.ref("sponsors").on("value", s => { daftarSponsor = toArrayWithId(s.val()); renderDaftarSponsor(); });
     }
 

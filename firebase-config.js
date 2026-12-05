@@ -1,4 +1,4 @@
-// Konfigurasi Firebase untuk ARENA57
+// Konfigurasi Firebase untuk ARENA57 - SMPN 57 Surabaya
 const firebaseConfig = {
   apiKey: "AIzaSyDj4A3anAgFL2vtVMsEDtytqCBtpq6cQKM",
   authDomain: "multi-arena57-smpn57.firebaseapp.com",
@@ -10,11 +10,46 @@ const firebaseConfig = {
   measurementId: "G-89L2H49616"
 };
 
-// Inisialisasi Firebase & Realtime Database
-let db = null;
-if (typeof firebase !== "undefined") {
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+const ArenaFirebase = (() => {
+  let app = null;
+  let db = null;
+  let auth = null;
+  let isReady = false;
+  let initError = null;
+
+  try {
+    if (typeof firebase === "undefined") {
+      throw new Error("SDK Firebase belum dimuat sebelum firebase-config.js.");
+    }
+
+    app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+
+    if (typeof firebase.auth === "function") {
+      auth = firebase.auth();
+    }
+
+    isReady = true;
+  } catch (err) {
+    initError = err;
+    console.error("[ARENA57 Firebase Init Error]:", err);
   }
-  db = firebase.database();
-}
+
+  function getStatusRef() {
+    if (!db) return null;
+    return db.ref(".info/connected");
+  }
+
+  return {
+    config: firebaseConfig,
+    app,
+    db,
+    auth,
+    isReady,
+    initError,
+    getStatusRef
+  };
+})();
+
+// Kompatibilitas dengan skrip ARENA57 yang memanggil `db` secara langsung
+const db = ArenaFirebase.db;

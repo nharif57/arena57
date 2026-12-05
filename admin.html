@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin Utama — Multi-Event Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK v10 Compat -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0B0F19; color: #F8FAFC; }
+    .font-sport { font-family: 'Chakra Petch', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFIKASI -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold shadow-2xl border"></div>
+
+  <!-- LAYAR LOGIN -->
+  <section id="login-screen" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="text-center space-y-1.5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 text-2xl mb-1">🔐</div>
+        <h1 class="font-sport text-2xl font-bold tracking-wide text-white">PANEL ADMIN &amp; WASIT</h1>
+        <p class="text-xs text-slate-400">Masukkan PIN Admin Utama atau PIN Operator Lomba</p>
+      </div>
+
+      <div id="peringatan-db-login" class="hidden text-xs p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300">
+        ⚠️ File <code>firebase-config.js</code> belum diisi kunci Firebase Anda. Pengaturan belum dapat disimpan ke server.
+      </div>
+
+      <form onsubmit="prosesLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">PIN Akses</label>
+          <div class="relative">
+            <input id="input-pin-login" type="password" autocomplete="off" required placeholder="Masukkan PIN..."
+                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white tracking-widest focus:outline-none focus:border-cyan-400 pr-12" />
+            <button type="button" onclick="toggleLihatPin()" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white px-2 py-1">
+              👁️
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1.5">PIN bawaan Admin Utama: <span class="text-cyan-400 font-mono">ADMIN57</span></p>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl font-sport font-bold text-sm tracking-wider bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+          MASUK KE PANEL
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-800 text-center">
+        <a href="index.html" class="text-xs text-slate-400 hover:text-cyan-400 transition">← Kembali ke Halaman Live Score</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHELL UTAMA SETELAH LOGIN -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
+
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-40 bg-[#0B0F19]/95 backdrop-blur border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="badge-role" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0">ADMIN UTAMA</span>
+            <h1 id="header-event-name" class="font-sport text-lg sm:text-xl font-bold text-white truncate">ARENA57</h1>
+          </div>
+          <p id="header-role-desc" class="text-xs text-slate-400 truncate">Kontrol penuh event, cabor, peserta, dan bagan</p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="index.html" target="_blank" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+            🌐 Lihat Live
+          </a>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB NAVIGASI ADMIN UTAMA -->
+      <nav id="admin-nav" class="max-w-7xl mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="bukaTab('identitas')" data-tab="identitas" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🎨 Identitas Event</button>
+        <button onclick="bukaTab('lomba')" data-tab="lomba" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🏅 Cabang Lomba</button>
+        <button onclick="bukaTab('peserta')" data-tab="peserta" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">👥 Peserta &amp; Kelas</button>
+        <button onclick="bukaTab('jadwal')" data-tab="jadwal" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">📅 Bagan &amp; Jadwal</button>
+        <button onclick="bukaTab('sistem')" data-tab="sistem" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">⚙️ Cadangan &amp; Reset</button>
+      </nav>
+    </header>
+
+    <!-- KONTEN ADMIN UTAMA -->
+    <main id="admin-main" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+      <!-- TAB 1: IDENTITAS & TEMA EVENT -->
+      <section id="tab-identitas" class="tab-panel space-y-5">
+        <!-- Kotak Muat Template Cepat -->
+        <div class="bg-sky-500/10 border border-sky-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-sport text-sm sm:text-base font-bold text-sky-300">⚡ Mulai Cepat dengan Template Bawaan</h2>
+            <p class="text-xs text-slate-300">Mengisi otomatis 7 cabang lomba Class Meeting dan 24 kelas (7A–9H) dari <code>data-master.js</code> ke Firebase. Anda tetap bebas mengubahnya setelah ini.</p>
+          </div>
+          <button onclick="muatTemplateKeFirebase()" class="shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+            📥 Muat Template ke Firebase
+          </button>
+        </div>
+
+        <form onsubmit="simpanIdentitas(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="font-sport text-lg font-bold text-white">🎨 Pengaturan Identitas, Logo &amp; Running Text</h2>
+            <p class="text-xs text-slate-400">Semua perubahan di sini langsung memperbarui tampilan halaman publik (HP &amp; IFP).</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nama Event / Judul Utama</label>
+              <input id="cfg-nama" type="text" required placeholder="Contoh: ARENA57 / SPENMAJU GAMES"
+                     class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Subjudul / Lokasi Acara</label>
+              <input id="cfg-subjudul" type="text" placeholder="Contoh: Class Meeting SMPN 57 Surabaya"
+                     class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Pengumuman Berjalan (Running Text)</label>
+              <input id="cfg-running" type="text" placeholder="Contoh: Tim Futsal 9A dan 7D harap segera menuju Lapangan Utama..."
+                     class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              <p class="text-[11px] text-slate-500 mt-1">Kosongkan kolom ini jika ingin menyembunyikan pita pengumuman.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Tema Warna Aksen</label>
+              <select id="cfg-warna" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400">
+                <option value="cyan">Electric Cyan (Biru Sporty)</option>
+                <option value="emerald">Neon Emerald (Hijau Lapangan)</option>
+                <option value="amber">Championship Gold (Emas Juara)</option>
+                <option value="rose">Crimson Rose (Merah Semangat)</option>
+                <option value="violet">Royal Violet (Ungu Modern)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">PIN Admin Utama</label>
+              <input id="cfg-admin-pin" type="text" required minlength="4" placeholder="Minimal 4 karakter"
+                     class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-amber-300 focus:outline-none focus:border-cyan-400" />
+            </div>
+
+            <!-- Pengaturan Logo (Upload atau URL) -->
+            <div class="md:col-span-2 bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+              <label class="block text-xs font-semibold text-slate-300">Logo Event / Sekolah</label>
+              <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <img id="preview-logo" src="logo-smpn57.png" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22><rect width=%2264%22 height=%2264%22 fill=%22%231e293b%22/><text x=%2250%%22 y=%2255%%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%2394a3b8%22 font-size=%2212%22>LOGO</text></svg>'"
+                     alt="Preview Logo" class="w-16 h-16 object-contain rounded-xl bg-slate-900 border border-slate-700 p-1 shrink-0" />
+                <div class="flex-1 w-full space-y-2">
+                  <input id="cfg-logo-url" type="text" oninput="document.getElementById('preview-logo').src=this.value" placeholder="Tempel link gambar atau unggah file di bawah..."
+                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400" />
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="cursor-pointer px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">
+                      📁 Pilih Gambar dari Perangkat
+                      <input type="file" accept="image/*" onchange="prosesUploadLogo(event)" class="hidden" />
+                    </label>
+                    <span class="text-[11px] text-slate-500">Gambar otomatis dikecilkan agar hemat ruang Firebase.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Teks Footer / Kredit Pengembang</label>
+              <input id="cfg-kredit" type="text" placeholder="Contoh: Dikembangkan oleh Arif Nur Hidayat, S.Pd., Guru Informatika SMPN 57 Surabaya"
+                     class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="px-6 py-2.5 rounded-xl font-sport font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              💾 SIMPAN PENGATURAN EVENT
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 2: BUILDER CABANG LOMBA -->
+      <section id="tab-lomba" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Form Tambah / Edit Lomba -->
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 h-fit space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 id="judul-form-lomba" class="font-sport text-base font-bold text-white">➕ Tambah Cabang Lomba</h2>
+            <button type="button" onclick="resetFormLomba()" class="text-xs text-slate-400 hover:text-white">Reset Form</button>
+          </div>
+
+          <form onsubmit="simpanLomba(event)" class="space-y-3">
+            <input type="hidden" id="lomba-edit-id" value="" />
+
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Ikon</label>
+                <input id="lomba-ikon" type="text" value="🏅" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-center text-lg" />
+              </div>
+              <div class="col-span-3">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nama Lomba</label>
+                <input id="lomba-nama" type="text" required placeholder="Contoh: Futsal Putra"
+                       class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <!-- Pilihan cepat ikon -->
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] text-slate-500 mr-1">Pilih cepat:</span>
+              <button type="button" onclick="setIkon('⚽')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">⚽</button>
+              <button type="button" onclick="setIkon('🤾‍♂️')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">🤾‍♂️</button>
+              <button type="button" onclick="setIkon('🤾‍♀️')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">🤾‍♀️</button>
+              <button type="button" onclick="setIkon('🏀')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">🏀</button>
+              <button type="button" onclick="setIkon('🏐')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">🏐</button>
+              <button type="button" onclick="setIkon('🏸')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">🏸</button>
+              <button type="button" onclick="setIkon('🏓')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">🏓</button>
+              <button type="button" onclick="setIkon('♟️')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">♟️</button>
+              <button type="button" onclick="setIkon('💡')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">💡</button>
+              <button type="button" onclick="setIkon('🎤')" class="px-2 py-0.5 rounded bg-slate-800 text-xs">🎤</button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Mesin Skor (Format Papan Skor)</label>
+              <select id="lomba-mesin" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                <option value="timer-team">1. Bola Tim + Timer (Futsal, Handball, Basket)</option>
+                <option value="rally-set">2. Poin Reli / Set (Badminton, Tenis Meja, Voli)</option>
+                <option value="chess">3. Duel &amp; Klasemen (Catur, E-Sport 1v1)</option>
+                <option value="quiz">4. Kuis Multi-Regu (Smartfest / Cerdas Cermat)</option>
+                <option value="judge">5. Penilaian Juri (Senam, PBB, Pidato, Seni)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Sistem Lomba</label>
+                <select id="lomba-sistem" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                  <option value="knockout">Sistem Gugur</option>
+                  <option value="multi">Multi-Regu / Penilaian</option>
+                  <option value="group">Grup / Liga</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">PIN Operator Lomba</label>
+                <input id="lomba-pin" type="text" required placeholder="Misal: FUTSAL57"
+                       class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-amber-300 uppercase focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Kategori</label>
+                <input id="lomba-kategori" type="text" placeholder="Olahraga / Akademik"
+                       class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Urutan Tampil</label>
+                <input id="lomba-urutan" type="number" min="1" value="1"
+                       class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl font-sport font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              💾 SIMPAN CABANG LOMBA
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Lomba Tersimpan -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="font-sport text-base font-bold text-white">📋 Daftar Lomba Aktif (<span id="total-lomba">0</span>)</h2>
+            <span class="text-xs text-slate-400">Bagikan PIN masing-masing ke wasit lapangan</span>
+          </div>
+          <div id="daftar-lomba-admin" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MANAJEMEN PESERTA -->
+      <section id="tab-peserta" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Tambah Satuan & Impor Massal -->
+        <div class="lg:col-span-5 space-y-4">
+          <form onsubmit="simpanPesertaSatuan(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h2 class="font-sport text-base font-bold text-white border-b border-slate-800 pb-2">➕ Tambah Peserta / Tim</h2>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Kode ID</label>
+                <input id="peserta-id" type="text" required placeholder="7A"
+                       class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nama Tim / Peserta</label>
+                <input id="peserta-nama" type="text" required placeholder="Kelas 7A / Tim Garuda"
+                       class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Label Kelompok (untuk Filter)</label>
+              <input id="peserta-kelompok" type="text" placeholder="Contoh: Kelas 7 / Putri / Umum"
+                     class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl font-sport font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              TAMBAHKAN PESERTA
+            </button>
+          </form>
+
+          <!-- Impor Massal dari Teks / Excel -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h2 class="font-sport text-base font-bold text-amber-400 border-b border-slate-800 pb-2">📋 Impor Banyak Peserta Sekaligus</h2>
+            <p class="text-xs text-slate-400">Ketik atau tempel satu peserta per baris dengan format: <code>Nama Tim | Kelompok</code></p>
+            <textarea id="peserta-massal" rows="5" placeholder="Kelas 7A | Kelas 7&#10;Kelas 7B | Kelas 7&#10;Kelas 8A | Kelas 8"
+                      class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-white focus:outline-none focus:border-cyan-400"></textarea>
+            <button type="button" onclick="imporPesertaMassal()" class="w-full py-2.5 rounded-xl font-sport font-bold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              📥 IMPOR SEMUA BARIS
+            </button>
+          </div>
+        </div>
+
+        <!-- Daftar Peserta -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h2 class="font-sport text-base font-bold text-white">👥 Peserta Terdaftar (<span id="total-peserta">0</span>)</h2>
+            <input id="cari-peserta-admin" oninput="renderDaftarPeserta()" type="search" placeholder="Cari peserta..."
+                   class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div id="daftar-peserta-admin" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: GENERATOR BAGAN & JADWAL -->
+      <section id="tab-jadwal" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+          <!-- Generator Bagan Sistem Gugur Otomatis -->
+          <form onsubmit="generateBaganGugur(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="border-b border-slate-800 pb-3">
+              <h2 class="font-sport text-base font-bold text-cyan-400">🏆 Generator Bagan Sistem Gugur Otomatis</h2>
+              <p class="text-xs text-slate-400">Otomatis mengocok peserta, menghitung jumlah <em>Bye</em> secara adil, dan menautkan jalur babak hingga Final.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Pilih Cabang Lomba</label>
+              <select id="gen-cabor" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tanggal Mulai</label>
+                <input id="gen-tanggal" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Jam Mulai Laga 1</label>
+                <input id="gen-jam" type="time" value="08:00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Jeda Antar Laga (Menit)</label>
+                <input id="gen-jeda" type="number" min="0" value="25" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Lokasi / Lapangan</label>
+                <input id="gen-lokasi" type="text" value="Lapangan Utama" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <!-- Pilihan Peserta yang Ikut -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-300">Peserta Terpilih: <strong id="hitung-terpilih" class="text-cyan-400">0</strong> tim</span>
+                <div class="flex gap-2">
+                  <button type="button" onclick="pilihSemuaPesertaGen(true)" class="text-[11px] text-cyan-400 hover:underline">Pilih Semua</button>
+                  <button type="button" onclick="pilihSemuaPesertaGen(false)" class="text-[11px] text-slate-400 hover:underline">Kosongkan</button>
+                </div>
+              </div>
+              <div id="gen-checklist-peserta" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto text-xs"></div>
+              <p id="preview-rumus-bye" class="text-[11px] text-amber-300 pt-1"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="gen-acak" type="checkbox" checked class="accent-cyan-400" />
+                Acak urutan undian (Drawing)
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="gen-juara3" type="checkbox" checked class="accent-cyan-400" />
+                Buat laga Perebutan Juara 3
+              </label>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl font-sport font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              ⚡ GENERATE BAGAN SEKARANG
+            </button>
+          </form>
+
+          <!-- Pembuat Jadwal Manual / Multi-Regu (Smartfest / Custom) -->
+          <form onsubmit="simpanJadwalManual(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="border-b border-slate-800 pb-3">
+              <h2 class="font-sport text-base font-bold text-amber-400">💡 Tambah Jadwal Satuan / Multi-Regu (Smartfest)</h2>
+              <p class="text-xs text-slate-400">Gunakan form ini untuk lomba cerdas cermat (3–4 regu sekaligus), penilaian juri, atau menambah laga khusus.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Cabang Lomba</label>
+                <select id="man-cabor" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nama Babak / Sesi</label>
+                <input id="man-babak" type="text" required value="Penyisihan 1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tanggal</label>
+                <input id="man-tanggal" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Jam</label>
+                <input id="man-jam" type="time" value="09:00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Lokasi / Ruang</label>
+                <input id="man-lokasi" type="text" value="Aula Sekolah" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Format Laga</label>
+              <select id="man-mode" onchange="toggleModeManual()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="multi">Multi-Regu (3–4 Regu Smartfest / Penilaian)</option>
+                <option value="1v1">Duel 1 Lawan 1 (Tim A vs Tim B)</option>
+              </select>
+            </div>
+
+            <!-- Pilihan 1v1 -->
+            <div id="box-man-1v1" class="hidden grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tim A</label>
+                <select id="man-tim-a" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tim B</label>
+                <select id="man-tim-b" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+              </div>
+            </div>
+
+            <!-- Pilihan Multi Regu -->
+            <div id="box-man-multi" class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Regu 1</label>
+                <select id="man-regu-1" class="man-regu-select w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Regu 2</label>
+                <select id="man-regu-2" class="man-regu-select w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Regu 3</label>
+                <select id="man-regu-3" class="man-regu-select w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Regu 4 (Opsional)</label>
+                <select id="man-regu-4" class="man-regu-select w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white"></select>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl font-sport font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              ➕ SIMPAN JADWAL PERTANDINGAN
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar & Editor Jadwal Tersimpan -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="font-sport text-base font-bold text-white">📅 Manajemen Jadwal &amp; Bagan (<span id="total-match-admin">0</span>)</h2>
+              <p class="text-xs text-slate-400">Anda bisa langsung mengubah tanggal, jam, dan lokasi tiap pertandingan di bawah ini.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filter-jadwal-cabor" onchange="renderDaftarMatchAdmin()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white"></select>
+              <button type="button" onclick="hapusJadwalPerCabor()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">
+                🗑️ Hapus Jadwal Cabor Ini
+              </button>
+            </div>
+          </div>
+
+          <div id="daftar-match-admin" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CADANGAN & RESET -->
+      <section id="tab-sistem" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="font-sport text-base font-bold text-emerald-400">📦 Cadangkan Data Event (Backup JSON)</h2>
+          <p class="text-xs text-slate-400">Unduh seluruh pengaturan event, daftar lomba, peserta, jadwal, dan klasemen sebagai arsip di perangkat Anda.</p>
+          <button onclick="eksporBackupJSON()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            ⬇️ UNDUH ARSIP (.JSON)
+          </button>
+        </div>
+
+        <div class="bg-slate-900 border border-rose-500/30 rounded-2xl p-5 space-y-3">
+          <h2 class="font-sport text-base font-bold text-rose-400">⚠️ Zona Reset Data</h2>
+          <p class="text-xs text-slate-400">Gunakan fitur ini hanya saat ingin membersihkan skor uji coba atau memulai acara baru.</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="resetNodeFirebase('matches', 'seluruh jadwal & skor pertandingan')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">
+              Reset Jadwal Saja
+            </button>
+            <button onclick="resetNodeFirebase('standings', 'poin klasemen sementara')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">
+              Reset Poin Klasemen
+            </button>
+            <button onclick="resetSemuaEvent()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40">
+              🔥 Reset Total Semua Data
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAMPILAN SEMENTARA JIKA OPERATOR CABOR LOGIN DI TAHAP 2 -->
+    <main id="operator-placeholder" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-10">
+      <div class="bg-slate-900 border border-cyan-500/30 rounded-2xl p-6 text-center space-y-4">
+        <div id="op-ikon" class="text-4xl">🏅</div>
+        <h2 class="font-sport text-xl font-bold text-white">Anda Login sebagai Operator <span id="op-nama-cabor" class="text-cyan-400"></span></h2>
+        <p class="text-sm text-slate-300">
+          Akun Anda sudah berhasil dikenali dan terkunci hanya pada cabang lomba ini.
+          <strong>Panel Kontrol Skor Live (4/5 Mesin Skor)</strong> akan kita tambahkan pada <strong>Tahap 3</strong>.
+        </p>
+        <div class="pt-2 flex justify-center gap-3">
+          <a href="index.html" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white border border-slate-700">Lihat Live Score</a>
+          <button onclick="logout()" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950">Login Sebagai Admin Utama</button>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- File Data Template & Firebase Config -->
+  <script src="data-master.js"></script>
+  <script src="firebase-config.js"></script>
+
+  <script>
+    // --- STATE ---
+    let eventConfig = {
+      namaEvent: "ARENA57",
+      subjudul: "Class Meeting SMPN 57 Surabaya",
+      logoUrl: "logo-smpn57.png",
+      runningText: "",
+      warnaAksen: "cyan",
+      kredit: "Dikembangkan oleh Arif Nur Hidayat, S.Pd., Guru Informatika SMPN 57 Surabaya",
+      adminPin: "ADMIN57"
+    };
+    let daftarLomba = [];
+    let daftarPeserta = [];
+    let daftarMatch = [];
+    let sesiAktif = null; // { role: 'admin' | 'operator', caborId?: string }
+    let tabAktif = "identitas";
+
+    // --- UTILITAS ---
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function buatSlugId(teks) {
+      return String(teks || "item")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "") || ("id-" + Date.now());
+    }
+
+    function toArrayWithId(val) {
+      if (!val) return [];
+      if (Array.isArray(val)) return val.filter(Boolean);
+      return Object.entries(val).map(([key, item]) => ({ id: key, ...item }));
+    }
+
+    function tampilNotif(pesan, tipe = "ok") {
+      const toast = document.getElementById("toast");
+      toast.textContent = pesan;
+      toast.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold shadow-2xl border ${
+        tipe === "err"
+          ? "bg-rose-950 border-rose-500 text-rose-200"
+          : "bg-emerald-950 border-emerald-500 text-emerald-200"
+      }`;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    function cekDb() {
+      if (!db) {
+        tampilNotif("Isi firebase-config.js terlebih dahulu agar bisa menyimpan ke database.", "err");
+        return false;
+      }
+      return true;
+    }
+
+    // --- LOGIN & SESI ---
+    function toggleLihatPin() {
+      const inp = document.getElementById("input-pin-login");
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function prosesLogin(e) {
+      e.preventDefault();
+      const pinInput = document.getElementById("input-pin-login").value.trim();
+      const pinAdminSaatIni = String(eventConfig.adminPin || "ADMIN57").trim();
+
+      if (pinInput === pinAdminSaatIni) {
+        sesiAktif = { role: "admin" };
+        sessionStorage.setItem("arena57_sesi", JSON.stringify(sesiAktif));
+        tampilkanPanelSesuaiRole();
+        return;
+      }
+
+      // Cek apakah cocok dengan salah satu PIN Operator Lomba
+      const sumberLomba = daftarLomba.length > 0 ? daftarLomba : (typeof MASTER_CABOR !== "undefined" ? MASTER_CABOR : []);
+      const caborCocok = sumberLomba.find(c => String(c.pin || "").trim().toUpperCase() === pinInput.toUpperCase());
+
+      if (caborCocok) {
+        sesiAktif = { role: "operator", caborId: caborCocok.id, nama: caborCocok.nama, ikon: caborCocok.ikon };
+        sessionStorage.setItem("arena57_sesi", JSON.stringify(sesiAktif));
+        tampilkanPanelSesuaiRole();
+        return;
+      }
+
+      tampilNotif("PIN salah. Periksa kembali PIN Admin Utama atau PIN Cabor.", "err");
+    }
+
+    function tampilkanPanelSesuaiRole() {
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("header-event-name").textContent = eventConfig.namaEvent || "ARENA57";
+
+      if (sesiAktif.role === "admin") {
+        document.getElementById("badge-role").textContent = "ADMIN UTAMA";
+        document.getElementById("header-role-desc").textContent = "Kontrol penuh event, cabor, peserta, dan bagan";
+        document.getElementById("admin-nav").classList.remove("hidden");
+        document.getElementById("admin-main").classList.remove("hidden");
+        document.getElementById("operator-placeholder").classList.add("hidden");
+        bukaTab(tabAktif);
+      } else {
+        document.getElementById("badge-role").textContent = "OPERATOR CABOR";
+        document.getElementById("header-role-desc").textContent = `Akses terkunci: ${sesiAktif.nama}`;
+        document.getElementById("admin-nav").classList.add("hidden");
+        document.getElementById("admin-main").classList.add("hidden");
+        document.getElementById("operator-placeholder").classList.remove("hidden");
+        document.getElementById("op-ikon").textContent = sesiAktif.ikon || "🏅";
+        document.getElementById("op-nama-cabor").textContent = sesiAktif.nama || "";
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem("arena57_sesi");
+      sesiAktif = null;
+      document.getElementById("input-pin-login").value = "";
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+    }
+
+    function bukaTab(namaTab) {
+      tabAktif = namaTab;
+      document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`tab-${namaTab}`).classList.remove("hidden");
+      document.querySelectorAll(".admin-tab").forEach(btn => {
+        const aktif = btn.dataset.tab === namaTab;
+        btn.className = `admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+          aktif
+            ? "bg-cyan-500 text-slate-950 border-cyan-400"
+            : "bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500"
+        }`;
+      });
+    }
+
+    // --- TAB 1: IDENTITAS & TEMPLATE CEPAT ---
+    function isiFormIdentitas() {
+      document.getElementById("cfg-nama").value = eventConfig.namaEvent || "";
+      document.getElementById("cfg-subjudul").value = eventConfig.subjudul || "";
+      document.getElementById("cfg-running").value = eventConfig.runningText || "";
+      document.getElementById("cfg-warna").value = eventConfig.warnaAksen || "cyan";
+      document.getElementById("cfg-admin-pin").value = eventConfig.adminPin || "ADMIN57";
+      document.getElementById("cfg-logo-url").value = eventConfig.logoUrl || "";
+      document.getElementById("cfg-kredit").value = eventConfig.kredit || "";
+      if (eventConfig.logoUrl) {
+        document.getElementById("preview-logo").src = eventConfig.logoUrl;
+      }
+      document.getElementById("header-event-name").textContent = eventConfig.namaEvent || "ARENA57";
+    }
+
+    function prosesUploadLogo(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const max = 200;
+          const scale = Math.min(max / img.width, max / img.height, 1);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/png");
+          document.getElementById("cfg-logo-url").value = dataUrl;
+          document.getElementById("preview-logo").src = dataUrl;
+          tampilNotif("Logo berhasil dikompres. Klik 'Simpan Pengaturan Event' untuk menerapkan.");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function simpanIdentitas(e) {
+      e.preventDefault();
+      if (!cekDb()) return;
+      const payload = {
+        namaEvent: document.getElementById("cfg-nama").value.trim(),
+        subjudul: document.getElementById("cfg-subjudul").value.trim(),
+        runningText: document.getElementById("cfg-running").value.trim(),
+        warnaAksen: document.getElementById("cfg-warna").value,
+        adminPin: document.getElementById("cfg-admin-pin").value.trim() || "ADMIN57",
+        logoUrl: document.getElementById("cfg-logo-url").value.trim(),
+        kredit: document.getElementById("cfg-kredit").value.trim()
+      };
+      await db.ref("eventConfig").set(payload);
+      tampilNotif("Identitas event & tema berhasil diperbarui secara real-time!");
+    }
+
+    async function muatTemplateKeFirebase() {
+      if (!cekDb()) return;
+      if (typeof MASTER_CABOR === "undefined" || typeof MASTER_TIM === "undefined") {
+        tampilNotif("File data-master.js tidak ditemukan.", "err");
+        return;
+      }
+      if (!confirm("Muat 7 cabang lomba dan 24 kelas dari data-master.js ke Firebase?")) return;
+
+      const sportsObj = {};
+      MASTER_CABOR.forEach((c, idx) => {
+        sportsObj[c.id] = {
+          id: c.id,
+          nama: c.nama,
+          ikon: c.ikon,
+          kategori: c.kategori,
+          mesin: c.mesin,
+          sistem: c.mesin === "quiz" ? "multi" : "knockout",
+          pin: c.pin,
+          urutan: idx + 1
+        };
+      });
+
+      const participantsObj = {};
+      MASTER_TIM.forEach(t => {
+        participantsObj[t.id] = {
+          id: t.id,
+          nama: t.nama,
+          kelompok: t.jenjang ? `Kelas ${t.jenjang}` : (t.kelompok || "")
+        };
+      });
+
+      await db.ref("sports").update(sportsObj);
+      await db.ref("participants").update(participantsObj);
+      if (!eventConfig.namaEvent) {
+        await db.ref("eventConfig").set(eventConfig);
+      }
+      tampilNotif("Berhasil memuat 7 cabang lomba dan 24 peserta ke Firebase!");
+    }
+
+    // --- TAB 2: CABANG LOMBA ---
+    function setIkon(ikon) {
+      document.getElementById("lomba-ikon").value = ikon;
+    }
+
+    function resetFormLomba() {
+      document.getElementById("lomba-edit-id").value = "";
+      document.getElementById("judul-form-lomba").textContent = "➕ Tambah Cabang Lomba";
+      document.getElementById("lomba-ikon").value = "🏅";
+      document.getElementById("lomba-nama").value = "";
+      document.getElementById("lomba-mesin").value = "timer-team";
+      document.getElementById("lomba-sistem").value = "knockout";
+      document.getElementById("lomba-pin").value = "";
+      document.getElementById("lomba-kategori").value = "";
+      document.getElementById("lomba-urutan").value = daftarLomba.length + 1;
+    }
+
+    function editLomba(id) {
+      const c = daftarLomba.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById("lomba-edit-id").value = c.id;
+      document.getElementById("judul-form-lomba").textContent = `✏️ Edit: ${c.nama}`;
+      document.getElementById("lomba-ikon").value = c.ikon || "🏅";
+      document.getElementById("lomba-nama").value = c.nama || "";
+      document.getElementById("lomba-mesin").value = c.mesin || "timer-team";
+      document.getElementById("lomba-sistem").value = c.sistem || "knockout";
+      document.getElementById("lomba-pin").value = c.pin || "";
+      document.getElementById("lomba-kategori").value = c.kategori || "";
+      document.getElementById("lomba-urutan").value = c.urutan || 1;
+    }
+
+    async function simpanLomba(e) {
+      e.preventDefault();
+      if (!cekDb()) return;
+      const editId = document.getElementById("lomba-edit-id").value.trim();
+      const nama = document.getElementById("lomba-nama").value.trim();
+      const id = editId || buatSlugId(nama);
+
+      const data = {
+        id,
+        nama,
+        ikon: document.getElementById("lomba-ikon").value.trim() || "🏅",
+        mesin: document.getElementById("lomba-mesin").value,
+        sistem: document.getElementById("lomba-sistem").value,
+        pin: document.getElementById("lomba-pin").value.trim().toUpperCase(),
+        kategori: document.getElementById("lomba-kategori").value.trim() || "Umum",
+        urutan: Number(document.getElementById("lomba-urutan").value || 1)
+      };
+
+      await db.ref(`sports/${id}`).set(data);
+      resetFormLomba();
+      tampilNotif(`Cabang lomba "${nama}" berhasil disimpan!`);
+    }
+
+    async function hapusLomba(id, nama) {
+      if (!cekDb()) return;
+      if (!confirm(`Hapus cabang lomba "${nama}"?`)) return;
+      await db.ref(`sports/${id}`).remove();
+      tampilNotif(`Lomba "${nama}" dihapus.`);
+    }
+
+    function renderDaftarLomba() {
+      const labelMesin = {
+        "timer-team": "Bola Tim + Timer",
+        "rally-set": "Poin Reli / Set",
+        "chess": "Duel / Catur",
+        "quiz": "Kuis Multi-Regu",
+        "judge": "Penilaian Juri"
+      };
+      document.getElementById("total-lomba").textContent = daftarLomba.length;
+      const container = document.getElementById("daftar-lomba-admin");
+
+      if (daftarLomba.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Belum ada cabang lomba. Tambah di sebelah kiri atau muat template di Tab Identitas.</p>`;
+        return;
+      }
+
+      container.innerHTML = daftarLomba.map(c => `
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-2xl">${esc(c.ikon || "🏅")}</span>
+            <div class="min-w-0">
+              <div class="font-semibold text-sm text-white truncate">${esc(c.nama)}</div>
+              <div class="text-[11px] text-slate-400">
+                ${esc(labelMesin[c.mesin] || c.mesin)} • PIN: <span class="font-mono text-amber-300 font-bold">${esc(c.pin || "-")}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="editLomba('${esc(c.id)}')" class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300">Edit</button>
+            <button onclick="hapusLomba('${esc(c.id)}', '${esc(c.nama)}')" class="px-2.5 py-1 rounded-lg text-xs bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // --- TAB 3: PESERTA ---
+    async function simpanPesertaSatuan(e) {
+      e.preventDefault();
+      if (!cekDb()) return;
+      const rawId = document.getElementById("peserta-id").value.trim();
+      const id = rawId.replace(/[.#$\[\]\/]/g, "_");
+      const nama = document.getElementById("peserta-nama").value.trim();
+      const kelompok = document.getElementById("peserta-kelompok").value.trim();
+
+      await db.ref(`participants/${id}`).set({ id, nama, kelompok });
+      document.getElementById("peserta-id").value = "";
+      document.getElementById("peserta-nama").value = "";
+      tampilNotif(`Peserta "${nama}" berhasil ditambahkan!`);
+    }
+
+    async function imporPesertaMassal() {
+      if (!cekDb()) return;
+      const teks = document.getElementById("peserta-massal").value.trim();
+      if (!teks) return;
+
+      const baris = teks.split("\n").map(x => x.trim()).filter(Boolean);
+      const updates = {};
+      baris.forEach(b => {
+        const [namaRaw, kelompokRaw] = b.split("|").map(s => (s || "").trim());
+        if (!namaRaw) return;
+        const id = buatSlugId(namaRaw).toUpperCase();
+        updates[id] = { id, nama: namaRaw, kelompok: kelompokRaw || "Umum" };
+      });
+
+      const jumlah = Object.keys(updates).length;
+      if (jumlah === 0) return;
+      await db.ref("participants").update(updates);
+      document.getElementById("peserta-massal").value = "";
+      tampilNotif(`${jumlah} peserta berhasil diimpor!`);
+    }
+
+    async function hapusPeserta(id, nama) {
+      if (!cekDb()) return;
+      if (!confirm(`Hapus peserta "${nama}"?`)) return;
+      await db.ref(`participants/${id}`).remove();
+      tampilNotif(`Peserta "${nama}" dihapus.`);
+    }
+
+    function renderDaftarPeserta() {
+      const cari = (document.getElementById("cari-peserta-admin")?.value || "").toLowerCase();
+      const filtered = daftarPeserta
+        .filter(p => !cari || String(p.nama).toLowerCase().includes(cari) || String(p.kelompok).toLowerCase().includes(cari))
+        .sort((a, b) => String(a.kelompok || "").localeCompare(String(b.kelompok || "")) || String(a.nama).localeCompare(String(b.nama)));
+
+      document.getElementById("total-peserta").textContent = daftarPeserta.length;
+      const container = document.getElementById("daftar-peserta-admin");
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="col-span-full text-xs text-slate-500 text-center py-4">Tidak ada peserta ditemukan.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => `
+        <div class="flex items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-white truncate">${esc(p.nama)}</div>
+            <div class="text-[10px] text-slate-400">ID: ${esc(p.id)} ${p.kelompok ? `• ${esc(p.kelompok)}` : ""}</div>
+          </div>
+          <button onclick="hapusPeserta('${esc(p.id)}', '${esc(p.nama)}')" class="shrink-0 text-xs text-rose-400 hover:text-rose-300 px-2 py-1">✕</button>
+        </div>
+      `).join("");
+    }
+
+    // --- TAB 4: SINKRONISASI DROPDOWN & GENERATOR BAGAN 24 TIM ---
+    function perbaruiOpsiJadwal() {
+      const opsiCabor = daftarLomba.map(c => `<option value="${esc(c.id)}">${esc(c.ikon || "🏅")} ${esc(c.nama)}</option>`).join("");
+      document.getElementById("gen-cabor").innerHTML = opsiCabor || `<option value="">Buat lomba dahulu</option>`;
+      document.getElementById("man-cabor").innerHTML = opsiCabor || `<option value="">Buat lomba dahulu</option>`;
+
+      const filterEl = document.getElementById("filter-jadwal-cabor");
+      const valFilter = filterEl.value || "all";
+      filterEl.innerHTML = `<option value="all">Semua Cabang Lomba</option>` + opsiCabor;
+      filterEl.value = valFilter;
+
+      // Checklist peserta untuk Generator Bagan
+      const sorted = [...daftarPeserta].sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+      const chkBox = document.getElementById("gen-checklist-peserta");
+      chkBox.innerHTML = sorted.map(p => `
+        <label class="flex items-center gap-1.5 bg-slate-900 px-2 py-1.5 rounded-lg border border-slate-800 cursor-pointer truncate">
+          <input type="checkbox" value="${esc(p.id)}" checked onchange="hitungPesertaTerpilih()" class="gen-chk accent-cyan-400" />
+          <span class="truncate">${esc(p.nama)}</span>
+        </label>
+      `).join("");
+      hitungPesertaTerpilih();
+
+      // Dropdown form manual
+      const opsiPeserta = `<option value="">-- Pilih Tim / TBD --</option>` +
+        sorted.map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join("");
+      document.getElementById("man-tim-a").innerHTML = opsiPeserta;
+      document.getElementById("man-tim-b").innerHTML = opsiPeserta;
+      document.querySelectorAll(".man-regu-select").forEach(sel => sel.innerHTML = opsiPeserta);
+
+      // Default tanggal hari ini jika kosong
+      const hariIni = new Date().toISOString().slice(0, 10);
+      if (!document.getElementById("gen-tanggal").value) document.getElementById("gen-tanggal").value = hariIni;
+      if (!document.getElementById("man-tanggal").value) document.getElementById("man-tanggal").value = hariIni;
+    }
+
+    function pilihSemuaPesertaGen(status) {
+      document.querySelectorAll(".gen-chk").forEach(el => el.checked = status);
+      hitungPesertaTerpilih();
+    }
+
+    function hitungPesertaTerpilih() {
+      const n = document.querySelectorAll(".gen-chk:checked").length;
+      document.getElementById("hitung-terpilih").textContent = n;
+      const infoEl = document.getElementById("preview-rumus-bye");
+      if (n < 2) {
+        infoEl.textContent = "Pilih minimal 2 peserta untuk membuat bagan.";
+        return;
+      }
+      let p = 1;
+      while (p < n) p *= 2;
+      const bye = p - n;
+      if (bye === 0) {
+        infoEl.textContent = `Format ideal ${n} tim: langsung ${n / 2} pertandingan di babak pembuka (tanpa Bye).`;
+      } else {
+        const playIn = n - (p / 2);
+        infoEl.textContent = `Skema ${n} tim (Bagan ${p}): ${playIn} laga Babak Penyisihan + ${bye} tim mendapat Bye langsung ke babak ${p / 2} Besar.`;
+      }
+    }
+
+    function tambahMenit(jamStr, tambahMenit) {
+      if (!jamStr || !jamStr.includes(":")) return "";
+      const [h, m] = jamStr.split(":").map(Number);
+      const total = h * 60 + m + tambahMenit;
+      const jamBaru = String(Math.floor(total / 60) % 24).padStart(2, "0");
+      const menitBaru = String(total % 60).padStart(2, "0");
+      return `${jamBaru}:${menitBaru}`;
+    }
+
+    function namaBabakBerdasarkanJumlah(jumlahLaga) {
+      if (jumlahLaga === 1) return "Final";
+      if (jumlahLaga === 2) return "Semifinal";
+      if (jumlahLaga === 4) return "Perempat Final";
+      return `${jumlahLaga * 2} Besar`;
+    }
+
+    async function generateBaganGugur(e) {
+      e.preventDefault();
+      if (!cekDb()) return;
+
+      const caborId = document.getElementById("gen-cabor").value;
+      if (!caborId) return tampilNotif("Pilih cabang lomba terlebih dahulu.", "err");
+
+      const checkedIds = [...document.querySelectorAll(".gen-chk:checked")].map(el => el.value);
+      if (checkedIds.length < 2) return tampilNotif("Pilih minimal 2 peserta.", "err");
+
+      // Cek apakah sudah ada jadwal untuk cabor ini
+      const sudahAda = daftarMatch.some(m => m.caborId === caborId);
+      if (sudahAda && !confirm("Cabang lomba ini sudah memiliki jadwal. Lanjutkan membuat bagan baru (jadwal lama cabor ini akan diganti)?")) {
+        return;
+      }
+
+      let timTerpilih = checkedIds.map(id => daftarPeserta.find(p => p.id === id)).filter(Boolean);
+      if (document.getElementById("gen-acak").checked) {
+        for (let i = timTerpilih.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [timTerpilih[i], timTerpilih[j]] = [timTerpilih[j], timTerpilih[i]];
+        }
+      }
+
+      const tgl = document.getElementById("gen-tanggal").value;
+      const jamAwal = document.getElementById("gen-jam").value;
+      const jeda = Number(document.getElementById("gen-jeda").value || 0);
+      const lokasi = document.getElementById("gen-lokasi").value.trim() || "Lapangan Utama";
+      const buatJuara3 = document.getElementById("gen-juara3").checked;
+
+      const n = timTerpilih.length;
+      let p = 1;
+      while (p < n) p *= 2;
+
+      const hasilUpdates = {};
+      // Tandai hapus match lama cabor ini dulu
+      daftarMatch.filter(m => m.caborId === caborId).forEach(m => {
+        hasilUpdates[m.id] = null;
+      });
+
+      const prefix = `${caborId}_${Date.now().toString(36)}`;
+      let penghitungJam = 0;
+
+      // 1. Bangun seluruh ronde utama dari babak (p/2) Besar hingga Final
+      const jumlahBabakUtama = Math.log2(p); // contoh p=32 -> 5 babak (16 Besar? tunggu: p=32 punya 16 match di R1 jika full, atau 8 match di 16 Besar)
+      const rounds = [];
+
+      // Ukuran babak pertama yang berisi penuh slot (jika n < p, babak penuh pertama adalah p/4 laga = p/2 slot)
+      const jumlahLagaAwalPenuh = n < p ? (p / 4) : (p / 2);
+      let jumlahLaga = jumlahLagaAwalPenuh;
+      let nomorBabak = n < p ? 2 : 1;
+
+      while (jumlahLaga >= 1) {
+        const namaBabak = namaBabakBerdasarkanJumlah(jumlahLaga);
+        const listLaga = [];
+        for (let i = 0; i < jumlahLaga; i++) {
+          const id = `${prefix}_B${nomorBabak}_M${i + 1}`;
+          listLaga.push({
+            id,
+            caborId,
+            babak: namaBabak,
+            urutanBabak: nomorBabak,
+            matchNo: i + 1,
+            status: "upcoming",
+            mode: "1v1",
+            tanggal: tgl,
+            jam: "",
+            lokasi,
+            timAId: "",
+            timA: "Menunggu Pemenang",
+            skorA: 0,
+            timBId: "",
+            timB: "Menunggu Pemenang",
+            skorB: 0,
+            catatan: "Sistem Gugur",
+            nextMatchId: "",
+            nextSlot: ""
+          });
+        }
+        rounds.push(listLaga);
+        if (jumlahLaga === 1) break;
+        jumlahLaga = jumlahLaga / 2;
+        nomorBabak++;
+      }
+
+      // 2. Tautkan nextMatchId antar ronde utama
+      for (let r = 0; r < rounds.length - 1; r++) {
+        rounds[r].forEach((m, idx) => {
+          const targetIdx = Math.floor(idx / 2);
+          m.nextMatchId = rounds[r + 1][targetIdx].id;
+          m.nextSlot = idx % 2 === 0 ? "A" : "B";
+        });
+      }
+
+      // 3. Tambahkan Perebutan Juara 3 jika ada Semifinal
+      let matchJuara3 = null;
+      if (buatJuara3 && rounds.length >= 2) {
+        const semiRound = rounds[rounds.length - 2];
+        if (semiRound.length === 2) {
+          const idJ3 = `${prefix}_JUARA3`;
+          matchJuara3 = {
+            id: idJ3,
+            caborId,
+            babak: "Perebutan Juara 3",
+            urutanBabak: rounds[rounds.length - 1][0].urutanBabak,
+            matchNo: 0,
+            status: "upcoming",
+            mode: "1v1",
+            tanggal: tgl,
+            jam: "",
+            lokasi,
+            timAId: "",
+            timA: "Kalah Semifinal 1",
+            skorA: 0,
+            timBId: "",
+            timB: "Kalah Semifinal 2",
+            skorB: 0,
+            catatan: "Perebutan Tempat Ketiga",
+            nextMatchId: "",
+            nextSlot: ""
+          };
+          semiRound[0].loserNextMatchId = idJ3;
+          semiRound[0].loserNextSlot = "A";
+          semiRound[1].loserNextMatchId = idJ3;
+          semiRound[1].loserNextSlot = "B";
+        }
+      }
+
+      // 4. Distribusikan tim ke Babak Penyisihan (Play-in) & Slot Bye
+      const playInMatches = [];
+      if (n === p) {
+        // Tanpa bye: isi langsung ronde pertama
+        rounds[0].forEach((m, i) => {
+          const tA = timTerpilih[i * 2];
+          const tB = timTerpilih[i * 2 + 1];
+          m.timAId = tA.id; m.timA = tA.nama;
+          m.timBId = tB.id; m.timB = tB.nama;
+          m.jam = tambahMenit(jamAwal, penghitungJam * jeda);
+          penghitungJam++;
+        });
+      } else {
+        const slotsR2 = p / 2;
+        const jumlahBye = p - n;
+        const byeSlotSet = new Set();
+        for (let i = 0; i < jumlahBye; i++) {
+          byeSlotSet.add(Math.floor((i * slotsR2) / jumlahBye));
+        }
+
+        let ptrTim = 0;
+        let ptrPlayIn = 1;
+
+        for (let s = 0; s < slotsR2; s++) {
+          const targetMatch = rounds[0][Math.floor(s / 2)];
+          const slotHuruf = s % 2 === 0 ? "A" : "B";
+
+          if (byeSlotSet.has(s)) {
+            const timBye = timTerpilih[ptrTim++];
+            if (slotHuruf === "A") {
+              targetMatch.timAId = timBye.id;
+              targetMatch.timA = timBye.nama;
+            } else {
+              targetMatch.timBId = timBye.id;
+              targetMatch.timB = timBye.nama;
+            }
+          } else {
+            const tA = timTerpilih[ptrTim++];
+            const tB = timTerpilih[ptrTim++];
+            const idPlayIn = `${prefix}_B1_M${ptrPlayIn}`;
+            playInMatches.push({
+              id: idPlayIn,
+              caborId,
+              babak: "Babak Penyisihan",
+              urutanBabak: 1,
+              matchNo: ptrPlayIn,
+              status: "upcoming",
+              mode: "1v1",
+              tanggal: tgl,
+              jam: tambahMenit(jamAwal, penghitungJam * jeda),
+              lokasi,
+              timAId: tA.id,
+              timA: tA.nama,
+              skorA: 0,
+              timBId: tB.id,
+              timB: tB.nama,
+              skorB: 0,
+              catatan: `Menuju ${targetMatch.babak} #${targetMatch.matchNo}`,
+              nextMatchId: targetMatch.id,
+              nextSlot: slotHuruf
+            });
+            if (slotHuruf === "A") targetMatch.timA = `Pemenang Penyisihan #${ptrPlayIn}`;
+            else targetMatch.timB = `Pemenang Penyisihan #${ptrPlayIn}`;
+            ptrPlayIn++;
+            penghitungJam++;
+          }
+        }
+      }
+
+      // 5. Kumpulkan semua match ke objek update Firebase
+      playInMatches.forEach(m => hasilUpdates[m.id] = m);
+      rounds.flat().forEach(m => hasilUpdates[m.id] = m);
+      if (matchJuara3) hasilUpdates[matchJuara3.id] = matchJuara3;
+
+      await db.ref("matches").update(hasilUpdates);
+      document.getElementById("filter-jadwal-cabor").value = caborId;
+      tampilNotif(`Bagan sistem gugur untuk ${n} peserta berhasil dibuat!`);
+    }
+
+    // --- JADWAL MANUAL / MULTI-REGU ---
+    function toggleModeManual() {
+      const mode = document.getElementById("man-mode").value;
+      document.getElementById("box-man-1v1").classList.toggle("hidden", mode !== "1v1");
+      document.getElementById("box-man-multi").classList.toggle("hidden", mode !== "multi");
+    }
+
+    async function simpanJadwalManual(e) {
+      e.preventDefault();
+      if (!cekDb()) return;
+      const caborId = document.getElementById("man-cabor").value;
+      if (!caborId) return;
+
+      const mode = document.getElementById("man-mode").value;
+      const id = `${caborId}_MAN_${Date.now().toString(36)}`;
+      const payload = {
+        id,
+        caborId,
+        babak: document.getElementById("man-babak").value.trim(),
+        urutanBabak: 1,
+        status: "upcoming",
+        mode,
+        tanggal: document.getElementById("man-tanggal").value,
+        jam: document.getElementById("man-jam").value,
+        lokasi: document.getElementById("man-lokasi").value.trim() || "Arena Utama",
+        catatan: mode === "multi" ? "Format Multi-Regu" : "Pertandingan Terjadwal"
+      };
+
+      if (mode === "1v1") {
+        const idA = document.getElementById("man-tim-a").value;
+        const idB = document.getElementById("man-tim-b").value;
+        const objA = daftarPeserta.find(p => p.id === idA);
+        const objB = daftarPeserta.find(p => p.id === idB);
+        payload.timAId = idA; payload.timA = objA ? objA.nama : "TBD"; payload.skorA = 0;
+        payload.timBId = idB; payload.timB = objB ? objB.nama : "TBD"; payload.skorB = 0;
+      } else {
+        const regu = [];
+        document.querySelectorAll(".man-regu-select").forEach(sel => {
+          if (sel.value) {
+            const p = daftarPeserta.find(x => x.id === sel.value);
+            if (p) regu.push({ id: p.id, nama: p.nama, skor: 0 });
+          }
+        });
+        if (regu.length < 2) return tampilNotif("Pilih minimal 2 regu untuk format multi-regu.", "err");
+        payload.regu = regu;
+      }
+
+      await db.ref(`matches/${id}`).set(payload);
+      tampilNotif("Jadwal pertandingan berhasil ditambahkan!");
+    }
+
+    // --- DAFTAR & EDIT INLINE JADWAL ---
+    function renderDaftarMatchAdmin() {
+      const filterCabor = document.getElementById("filter-jadwal-cabor").value || "all";
+      const list = daftarMatch
+        .filter(m => filterCabor === "all" || m.caborId === filterCabor)
+        .sort((a, b) => (a.urutanBabak || 9) - (b.urutanBabak || 9) || (a.matchNo || 99) - (b.matchNo || 99));
+
+      document.getElementById("total-match-admin").textContent = list.length;
+      const container = document.getElementById("daftar-match-admin");
+
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Belum ada jadwal pada filter ini.</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map(m => {
+        const cabor = daftarLomba.find(c => c.id === m.caborId) || { nama: m.caborId, ikon: "🏅" };
+        const pesertaTeks = m.mode === "multi" && Array.isArray(m.regu)
+          ? m.regu.map(r => r.nama).join(" vs ")
+          : `${m.timA || "TBD"} vs ${m.timB || "TBD"}`;
+
+        return `
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 text-[11px] text-cyan-400 font-semibold">
+                <span>${esc(cabor.ikon || "🏅")} ${esc(cabor.nama)}</span>
+                <span>•</span>
+                <span class="text-amber-300">${esc(m.babak)} ${m.matchNo ? `#${m.matchNo}` : ""}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 uppercase text-[10px]">${esc(m.status || "upcoming")}</span>
+              </div>
+              <div class="font-semibold text-sm text-white truncate mt-0.5">${esc(pesertaTeks)}</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="date" value="${esc(m.tanggal || "")}" onchange="updateFieldMatch('${esc(m.id)}', 'tanggal', this.value)"
+                     class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" />
+              <input type="time" value="${esc(m.jam || "")}" onchange="updateFieldMatch('${esc(m.id)}', 'jam', this.value)"
+                     class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" />
+              <input type="text" value="${esc(m.lokasi || "")}" onchange="updateFieldMatch('${esc(m.id)}', 'lokasi', this.value)" placeholder="Lokasi..."
+                     class="w-32 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" />
+              <button onclick="hapusSatuMatch('${esc(m.id)}')" class="px-2.5 py-1 rounded-lg text-xs bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">Hapus</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function updateFieldMatch(id, field, val) {
+      if (!cekDb()) return;
+      await db.ref(`matches/${id}/${field}`).set(val);
+      tampilNotif("Jadwal diperbarui.");
+    }
+
+    async function hapusSatuMatch(id) {
+      if (!cekDb()) return;
+      if (!confirm("Hapus jadwal pertandingan ini?")) return;
+      await db.ref(`matches/${id}`).remove();
+      tampilNotif("Pertandingan dihapus.");
+    }
+
+    async function hapusJadwalPerCabor() {
+      if (!cekDb()) return;
+      const caborId = document.getElementById("filter-jadwal-cabor").value;
+      if (caborId === "all") return tampilNotif("Pilih satu cabang lomba dulu di dropdown filter.", "err");
+      if (!confirm("Hapus seluruh jadwal pada cabang lomba yang dipilih?")) return;
+
+      const updates = {};
+      daftarMatch.filter(m => m.caborId === caborId).forEach(m => updates[m.id] = null);
+      await db.ref("matches").update(updates);
+      tampilNotif("Semua jadwal cabang tersebut berhasil dihapus.");
+    }
+
+    // --- TAB 5: BACKUP & RESET ---
+    async function eksporBackupJSON() {
+      if (!cekDb()) return;
+      const snap = await db.ref("/").get();
+      const blob = new Blob([JSON.stringify(snap.val() || {}, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-${buatSlugId(eventConfig.namaEvent)}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      tampilNotif("File cadangan berhasil diunduh.");
+    }
+
+    async function resetNodeFirebase(node, label) {
+      if (!cekDb()) return;
+      if (!confirm(`Yakin ingin menghapus ${label}? Tindakan ini tidak bisa dibatalkan.`)) return;
+      await db.ref(node).remove();
+      tampilNotif(`Berhasil mereset ${label}.`);
+    }
+
+    async function resetSemuaEvent() {
+      if (!cekDb()) return;
+      if (!confirm("PERINGATAN: Ini akan menghapus jadwal, klasemen, peserta, dan daftar lomba. Pastikan Anda sudah mengunduh arsip JSON. Lanjutkan?")) return;
+      await db.ref("matches").remove();
+      await db.ref("standings").remove();
+      await db.ref("participants").remove();
+      await db.ref("sports").remove();
+      tampilNotif("Seluruh data event telah dibersihkan.");
+    }
+
+    // --- KONEKSI FIREBASE REAL-TIME ---
+    if (!db) {
+      document.getElementById("peringatan-db-login").classList.remove("hidden");
+    } else {
+      db.ref("eventConfig").on("value", snap => {
+        if (snap.exists()) eventConfig = { ...eventConfig, ...snap.val() };
+        isiFormIdentitas();
+      });
+
+      db.ref("sports").on("value", snap => {
+        daftarLomba = toArrayWithId(snap.val()).sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99));
+        renderDaftarLomba();
+        perbaruiOpsiJadwal();
+        renderDaftarMatchAdmin();
+      });
+
+      db.ref("participants").on("value", snap => {
+        daftarPeserta = toArrayWithId(snap.val());
+        renderDaftarPeserta();
+        perbaruiOpsiJadwal();
+      });
+
+      db.ref("matches").on("value", snap => {
+        daftarMatch = toArrayWithId(snap.val());
+        renderDaftarMatchAdmin();
+      });
+    }
+
+    // Pulihkan sesi login jika halaman di-refresh
+    const savedSesi = sessionStorage.getItem("arena57_sesi");
+    if (savedSesi) {
+      try {
+        sesiAktif = JSON.parse(savedSesi);
+        if (sesiAktif && sesiAktif.role) tampilkanPanelSesuaiRole();
+      } catch (_) {}
+    }
+
+    isiFormIdentitas();
+  </script>
+</body>
+</html>

@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Event Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK v10 Compat -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --accent-border: rgba(34, 211, 238, 0.4);
+      --accent-contrast: #083344;
+    }
+
+    body { font-family: 'Inter', sans-serif; background-color: #0B0F19; color: #F8FAFC; }
+    .font-sport { font-family: 'Chakra Petch', sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Kelas warna tema dinamis */
+    .bg-accent { background-color: var(--accent); color: var(--accent-contrast); }
+    .bg-accent-soft { background-color: var(--accent-soft); }
+    .text-accent { color: var(--accent); }
+    .border-accent { border-color: var(--accent-border); }
+
+    /* Animasi Running Text (Ticker) */
+    .ticker-wrap { overflow: hidden; white-space: nowrap; }
+    .ticker-move {
+      display: inline-block;
+      padding-left: 100%;
+      animation: ticker-scroll 26s linear infinite;
+    }
+    .ticker-wrap:hover .ticker-move { animation-play-state: paused; }
+    @keyframes ticker-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Mode khusus layar besar IFP / TV */
+    body.ifp-mode .hide-on-ifp { display: none !important; }
+    body.ifp-mode .score-big { font-size: clamp(2.4rem, 4.5vw, 4.2rem); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- RUNNING TEXT PENGUMUMAN (Otomatis sembunyi jika kosong) -->
+  <div id="running-text-bar" class="hidden bg-accent-soft border-b border-accent py-1.5 px-3 text-xs sm:text-sm font-medium text-accent">
+    <div class="max-w-7xl mx-auto flex items-center gap-2">
+      <span class="shrink-0 px-2 py-0.5 rounded bg-accent font-sport font-bold text-[10px] tracking-wider uppercase">INFO</span>
+      <div class="ticker-wrap flex-1">
+        <span id="running-text-content" class="ticker-move"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER UTAMA DINAMIS -->
+  <header class="sticky top-0 z-40 bg-[#0B0F19]/92 backdrop-blur border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="event-logo" src="logo-smpn57.png" onerror="this.style.display='none'" alt="Logo Event" class="w-10 h-10 sm:w-11 sm:h-11 object-contain rounded-xl bg-white/5 p-1 shrink-0" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="event-title" class="font-sport text-xl sm:text-2xl font-bold tracking-wider text-white truncate">
+              MEMUAT EVENT...
+            </h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> LIVE
+            </span>
+          </div>
+          <p id="event-subtitle" class="text-xs text-slate-400 truncate">Menghubungkan ke server jadwal...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="jam-live" class="hidden md:inline-block font-sport text-sm text-amber-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 tabular-nums">00:00:00</span>
+        <button onclick="toggleModeIFP()" id="btn-ifp" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-accent border border-slate-700 transition">
+          📺 Mode IFP
+        </button>
+        <a href="admin.html" class="hide-on-ifp px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent hover:opacity-90 transition">
+          🔐 Admin / Wasit
+        </a>
+      </div>
+    </div>
+
+    <!-- NAVIGASI DAFTAR LOMBA DINAMIS -->
+    <div class="max-w-7xl mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar" id="cabor-tabs"></div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-6">
+
+    <!-- Status Koneksi / Info Template -->
+    <div id="status-banner" class="hidden text-xs px-4 py-2.5 rounded-xl border"></div>
+
+    <!-- BARIS KONTROL: 3 TAB JADWAL + LACAK PESERTA -->
+    <section class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+
+        <!-- 3 Tab Status Jadwal -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 w-full lg:w-auto">
+          <button onclick="setTabJadwal('live')" id="tab-btn-live" class="jadwal-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            <span>Sedang Main</span>
+            <span id="count-live" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 tabular-nums">0</span>
+          </button>
+          <button onclick="setTabJadwal('upcoming')" id="tab-btn-upcoming" class="jadwal-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+            <span>🕒 Akan Datang</span>
+            <span id="count-upcoming" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 tabular-nums">0</span>
+          </button>
+          <button onclick="setTabJadwal('finished')" id="tab-btn-finished" class="jadwal-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+            <span>✅ Selesai</span>
+            <span id="count-finished" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 tabular-nums">0</span>
+          </button>
+        </div>
+
+        <!-- Fitur Lacak Peserta / Kelas -->
+        <div class="hide-on-ifp flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
+          <div class="relative flex-1 sm:w-52">
+            <select id="select-peserta" onchange="pilihLacakPeserta(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400">
+              <option value="">🔍 Lacak Peserta / Kelas...</option>
+            </select>
+          </div>
+          <input id="input-cari" oninput="ubahKataKunci(this.value)" type="search" placeholder="Cari tim, babak, atau lokasi..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 sm:w-52" />
+          <button id="btn-reset-filter" onclick="resetSemuaFilter()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">
+            ✕ Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Info Filter Aktif -->
+      <div id="info-filter-aktif" class="hidden flex items-center justify-between text-xs bg-accent-soft border border-accent rounded-xl px-3 py-2 text-accent">
+        <span id="teks-filter-aktif"></span>
+        <button onclick="resetSemuaFilter()" class="underline font-bold">Tampilkan Semua</button>
+      </div>
+    </section>
+
+    <!-- GRID JADWAL & LIVE SCORE -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="judul-seksi-jadwal" class="font-sport text-lg sm:text-xl font-bold tracking-wide text-white">
+          🔴 PERTANDINGAN SEDANG BERLANGSUNG
+        </h2>
+        <span id="info-cabor-aktif" class="text-xs text-accent font-semibold">Semua Lomba</span>
+      </div>
+
+      <div id="live-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- KLASEMEN PESERTA DINAMIS -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="font-sport text-lg sm:text-xl font-bold text-amber-400">🏆 KLASEMEN SEMENTARA</h2>
+          <p id="subjudul-klasemen" class="text-xs text-slate-400">Peringkat peserta otomatis berdasarkan hasil pertandingan</p>
+        </div>
+
+        <!-- Filter Kelompok Dinamis (Dibentuk otomatis dari data Firebase) -->
+        <div id="kelompok-filters" class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800"></div>
+      </div>
+
+      <div id="klasemen-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER KREDIT -->
+  <footer class="border-t border-slate-800/80 py-4 px-4 text-center text-xs text-slate-500">
+    <span id="footer-kredit">Dikembangkan oleh <strong class="text-slate-300">Arif Nur Hidayat, S.Pd.</strong>, Guru Informatika SMPN 57 Surabaya</span>
+  </footer>
+
+  <!-- Data Template Cadangan (Opsional saat DB masih kosong) & Koneksi Firebase -->
+  <script src="data-master.js"></script>
+  <script src="firebase-config.js"></script>
+
+  <script>
+    // --- KONFIGURASI TEMA WARNA DINAMIS ---
+    const THEME_PRESETS = {
+      cyan:    { hex: "#22d3ee", soft: "rgba(34, 211, 238, 0.14)", border: "rgba(34, 211, 238, 0.4)", contrast: "#083344" },
+      emerald: { hex: "#34d399", soft: "rgba(52, 211, 153, 0.14)", border: "rgba(52, 211, 153, 0.4)", contrast: "#022c22" },
+      amber:   { hex: "#fbbf24", soft: "rgba(251, 191, 36, 0.14)", border: "rgba(251, 191, 36, 0.4)", contrast: "#451a03" },
+      rose:    { hex: "#fb7185", soft: "rgba(251, 113, 133, 0.14)", border: "rgba(251, 113, 133, 0.4)", contrast: "#4c0519" },
+      violet:  { hex: "#a78bfa", soft: "rgba(167, 139, 250, 0.14)", border: "rgba(167, 139, 250, 0.4)", contrast: "#2e1065" }
+    };
+
+    // --- STATE APLIKASI ---
+    let eventConfig = {
+      namaEvent: "ARENA57",
+      subjudul: "Platform Multi-Event Live Score",
+      logoUrl: "logo-smpn57.png",
+      runningText: "",
+      warnaAksen: "cyan",
+      kredit: ""
+    };
+    let daftarLomba = [];
+    let daftarPeserta = [];
+    let daftarMatch = [];
+    let dataKlasemen = {};
+
+    let caborAktif = "all";
+    let tabJadwal = "live"; // 'live' | 'upcoming' | 'finished'
+    let filterKelompok = "all";
+    let lacakPesertaId = "";
+    let kataKunci = "";
+    let sumberDariTemplate = { sports: false, participants: false };
+
+    // --- HELPER KEAMANAN & NORMALISASI FIREBASE ---
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function toArrayWithId(val) {
+      if (!val) return [];
+      if (Array.isArray(val)) return val.filter(Boolean);
+      return Object.entries(val).map(([key, item]) => ({ id: key, ...item }));
+    }
+
+    function formatTanggalPendek(tgl) {
+      if (!tgl) return "";
+      const d = new Date(tgl);
+      if (isNaN(d.getTime())) return tgl;
+      return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+    }
+
+    // --- MODE LAYAR IFP & JAM ---
+    if (new URLSearchParams(window.location.search).get("mode") === "ifp") {
+      document.body.classList.add("ifp-mode");
+      document.getElementById("btn-ifp").textContent = "📱 Mode Normal";
+    }
+
+    function toggleModeIFP() {
+      document.body.classList.toggle("ifp-mode");
+      const aktif = document.body.classList.contains("ifp-mode");
+      document.getElementById("btn-ifp").textContent = aktif ? "📱 Mode Normal" : "📺 Mode IFP";
+      if (aktif && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!aktif && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    setInterval(() => {
+      document.getElementById("jam-live").textContent = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    }, 1000);
+
+    // --- TERAPKAN KONFIGURASI EVENT (NAMA, LOGO, TEMA, RUNNING TEXT) ---
+    function renderEventConfig() {
+      const nama = eventConfig.namaEvent || "ARENA57";
+      const sub = eventConfig.subjudul || "Live Score & Jadwal Pertandingan";
+
+      document.title = `${nama} — Live Score`;
+      document.getElementById("event-title").textContent = nama;
+      document.getElementById("event-subtitle").textContent = sub;
+
+      // Logo dinamis
+      const logoEl = document.getElementById("event-logo");
+      if (eventConfig.logoUrl) {
+        logoEl.src = eventConfig.logoUrl;
+        logoEl.style.display = "block";
+      } else {
+        logoEl.style.display = "none";
+      }
+
+      // Warna Tema
+      const theme = THEME_PRESETS[eventConfig.warnaAksen] || THEME_PRESETS.cyan;
+      document.documentElement.style.setProperty("--accent", theme.hex);
+      document.documentElement.style.setProperty("--accent-soft", theme.soft);
+      document.documentElement.style.setProperty("--accent-border", theme.border);
+      document.documentElement.style.setProperty("--accent-contrast", theme.contrast);
+
+      // Running Text
+      const tickerBar = document.getElementById("running-text-bar");
+      const tickerText = document.getElementById("running-text-content");
+      if (eventConfig.runningText && eventConfig.runningText.trim() !== "") {
+        tickerText.textContent = eventConfig.runningText.trim();
+        tickerBar.classList.remove("hidden");
+      } else {
+        tickerBar.classList.add("hidden");
+      }
+
+      // Footer kredit opsional dari eventConfig
+      if (eventConfig.kredit && eventConfig.kredit.trim() !== "") {
+        document.getElementById("footer-kredit").textContent = eventConfig.kredit;
+      }
+    }
+
+    // --- RENDER NAVIGASI LOMBA ---
+    function renderTabsLomba() {
+      const container = document.getElementById("cabor-tabs");
+      let html = `
+        <button onclick="pilihCabor('all')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
+          caborAktif === "all"
+            ? "bg-accent border-accent"
+            : "bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500"
+        }">🏆 Semua Lomba</button>
+      `;
+
+      daftarLomba.forEach(c => {
+        const aktif = caborAktif === c.id;
+        html += `
+          <button onclick="pilihCabor('${esc(c.id)}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
+            aktif
+              ? "bg-accent border-accent"
+              : "bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500"
+          }">${esc(c.ikon || "🏅")} ${esc(c.nama)}</button>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function pilihCabor(id) {
+      caborAktif = id;
+      const cabor = daftarLomba.find(c => c.id === id);
+      document.getElementById("info-cabor-aktif").textContent = cabor ? `${cabor.ikon || "🏅"} ${cabor.nama}` : "Semua Lomba";
+      renderTabsLomba();
+      renderMatches();
+    }
+
+    // --- RENDER DROPDOWN LACAK PESERTA ---
+    function renderDropdownPeserta() {
+      const select = document.getElementById("select-peserta");
+      const nilaiSebelumnya = lacakPesertaId;
+      let html = `<option value="">🔍 Lacak Peserta / Tim (${daftarPeserta.length})...</option>`;
+
+      // Urutkan berdasarkan kelompok lalu nama
+      const urut = [...daftarPeserta].sort((a, b) =>
+        String(a.kelompok || "").localeCompare(String(b.kelompok || "")) ||
+        String(a.nama || "").localeCompare(String(b.nama || ""))
+      );
+
+      urut.forEach(p => {
+        const labelKelompok = p.kelompok ? ` [${p.kelompok}]` : "";
+        html += `<option value="${esc(p.id)}">${esc(p.nama)}${esc(labelKelompok)}</option>`;
+      });
+
+      select.innerHTML = html;
+      select.value = nilaiSebelumnya;
+    }
+
+    function pilihLacakPeserta(id) {
+      lacakPesertaId = id;
+      perbaruiBannerFilter();
+      renderMatches();
+    }
+
+    function ubahKataKunci(val) {
+      kataKunci = val.trim().toLowerCase();
+      perbaruiBannerFilter();
+      renderMatches();
+    }
+
+    function resetSemuaFilter() {
+      lacakPesertaId = "";
+      kataKunci = "";
+      caborAktif = "all";
+      document.getElementById("select-peserta").value = "";
+      document.getElementById("input-cari").value = "";
+      document.getElementById("info-cabor-aktif").textContent = "Semua Lomba";
+      perbaruiBannerFilter();
+      renderTabsLomba();
+      renderMatches();
+    }
+
+    function perbaruiBannerFilter() {
+      const adaFilter = Boolean(lacakPesertaId || kataKunci);
+      const btnReset = document.getElementById("btn-reset-filter");
+      const infoBar = document.getElementById("info-filter-aktif");
+      const teksEl = document.getElementById("teks-filter-aktif");
+
+      btnReset.classList.toggle("hidden", !adaFilter);
+      infoBar.classList.toggle("hidden", !adaFilter);
+
+      if (adaFilter) {
+        const parts = [];
+        if (lacakPesertaId) {
+          const p = daftarPeserta.find(x => x.id === lacakPesertaId);
+          parts.push(`Peserta: ${p ? p.nama : lacakPesertaId}`);
+        }
+        if (kataKunci) parts.push(`Kata kunci: "${kataKunci}"`);
+        teksEl.textContent = `Filter Aktif → ${parts.join(" • ")}`;
+      }
+    }
+
+    // --- LOGIKA KECOCOKAN FILTER PERTANDINGAN ---
+    function matchCocokFilter(m) {
+      if (caborAktif !== "all" && m.caborId !== caborAktif) return false;
+
+      const reguMulti = toArrayWithId(m.regu);
+
+      if (lacakPesertaId) {
+        const pObj = daftarPeserta.find(x => x.id === lacakPesertaId);
+        const pNama = pObj ? pObj.nama.toLowerCase() : "";
+        const cocok1v1 =
+          m.timAId === lacakPesertaId ||
+          m.timBId === lacakPesertaId ||
+          (pNama && (String(m.timA || "").toLowerCase() === pNama || String(m.timB || "").toLowerCase() === pNama));
+        const cocokMulti = reguMulti.some(r => r.id === lacakPesertaId || (pNama && String(r.nama || "").toLowerCase() === pNama));
+        if (!cocok1v1 && !cocokMulti) return false;
+      }
+
+      if (kataKunci) {
+        const gabungan = [
+          m.timA, m.timB, m.babak, m.lokasi, m.catatan, m.pemenang,
+          ...reguMulti.map(r => r.nama)
+        ].join(" ").toLowerCase();
+        if (!gabungan.includes(kataKunci)) return false;
+      }
+
+      return true;
+    }
+
+    // --- KONTROL 3 TAB JADWAL ---
+    function setTabJadwal(status) {
+      tabJadwal = status;
+      const judulMap = {
+        live: "🔴 PERTANDINGAN SEDANG BERLANGSUNG",
+        upcoming: "🕒 JADWAL PERTANDINGAN AKAN DATANG",
+        finished: "✅ HASIL PERTANDINGAN SELESAI"
+      };
+      document.getElementById("judul-seksi-jadwal").textContent = judulMap[status];
+      renderTabJadwalStyling();
+      renderMatches();
+    }
+
+    function renderTabJadwalStyling() {
+      ["live", "upcoming", "finished"].forEach(st => {
+        const btn = document.getElementById(`tab-btn-${st}`);
+        const aktif = tabJadwal === st;
+        btn.className = `jadwal-tab px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition ${
+          aktif
+            ? "bg-accent shadow"
+            : "text-slate-400 hover:text-white hover:bg-slate-900"
+        }`;
+      });
+    }
+
+    // --- RENDER KARTU PERTANDINGAN ---
+    function renderMatches() {
+      // Hitung jumlah tiap status setelah filter cabor/lacak peserta diterapkan
+      const semuaTerfilter = daftarMatch.filter(matchCocokFilter);
+      const hitung = { live: 0, upcoming: 0, finished: 0 };
+      semuaTerfilter.forEach(m => {
+        const st = m.status || "upcoming";
+        if (hitung[st] !== undefined) hitung[st]++;
+      });
+
+      document.getElementById("count-live").textContent = hitung.live;
+      document.getElementById("count-upcoming").textContent = hitung.upcoming;
+      document.getElementById("count-finished").textContent = hitung.finished;
+
+      // Ambil item sesuai tab aktif
+      const items = semuaTerfilter.filter(m => (m.status || "upcoming") === tabJadwal);
+
+      // Urutkan waktu
+      items.sort((a, b) => {
+        const waktuA = `${a.tanggal || "9999-99-99"} ${a.jam || "99:99"}`;
+        const waktuB = `${b.tanggal || "9999-99-99"} ${b.jam || "99:99"}`;
+        return tabJadwal === "finished" ? waktuB.localeCompare(waktuA) : waktuA.localeCompare(waktuB);
+      });
+
+      const grid = document.getElementById("live-grid");
+      if (items.length === 0) {
+        const pesanKosong = {
+          live: "Saat ini belum ada pertandingan yang berstatus LIVE.",
+          upcoming: "Belum ada jadwal pertandingan mendatang pada filter ini.",
+          finished: "Belum ada riwayat pertandingan yang selesai."
+        };
+        grid.innerHTML = `
+          <div class="col-span-full bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-8 text-center">
+            <p class="font-sport text-base text-slate-300 mb-1">${pesanKosong[tabJadwal]}</p>
+            <p class="text-xs text-slate-500">Cek tab jadwal lain atau ubah filter lomba / lacak peserta.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = items.map(m => {
+        const infoCabor = daftarLomba.find(c => c.id === m.caborId) || { nama: m.caborId || "Lomba", ikon: "🏅", mesin: "timer-team" };
+        const isLive = m.status === "live";
+        const isFinished = m.status === "finished";
+        const reguMulti = toArrayWithId(m.regu);
+        const isMulti = m.mode === "multi" || infoCabor.mesin === "quiz" || reguMulti.length > 0;
+
+        // Badge Status & Waktu
+        let badgeStatus = "";
+        if (isLive) {
+          badgeStatus = `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-bold border border-rose-500/40 shrink-0">● LIVE</span>`;
+        } else if (isFinished) {
+          badgeStatus = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30 shrink-0">${m.isWO ? "MENANG WO" : "SELESAI"}</span>`;
+        } else {
+          const infoTgl = [formatTanggalPendek(m.tanggal), m.jam ? `${m.jam} WIB` : ""].filter(Boolean).join(" • ");
+          badgeStatus = `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold border border-amber-500/30 shrink-0">${esc(infoTgl || "TERJADWAL")}</span>`;
+        }
+
+        // Badan Skor: Multi-Regu (Smartfest/Juri) vs Duel 1v1
+        let badanSkor = "";
+        if (isMulti && reguMulti.length > 0) {
+          const skorTertinggi = Math.max(...reguMulti.map(r => Number(r.skor || 0)));
+          badanSkor = `
+            <div class="grid grid-cols-2 gap-2 my-2">
+              ${reguMulti.map(r => {
+                const unggul = (isFinished || isLive) && Number(r.skor || 0) === skorTertinggi && skorTertinggi > 0;
+                return `
+                  <div class="flex items-center justify-between px-2.5 py-2 rounded-xl border ${unggul ? "bg-amber-500/10 border-amber-500/40" : "bg-slate-950/70 border-slate-800"}">
+                    <span class="text-xs font-semibold truncate pr-2 ${unggul ? "text-amber-300" : "text-slate-200"}">${esc(r.nama)}</span>
+                    <span class="font-sport text-base font-bold tabular-nums ${unggul ? "text-amber-400" : "text-white"}">${esc(r.skor ?? 0)}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else {
+          const menangA = isFinished && (m.pemenang === m.timA || m.pemenang === m.timAId || Number(m.skorA) > Number(m.skorB));
+          const menangB = isFinished && (m.pemenang === m.timB || m.pemenang === m.timBId || Number(m.skorB) > Number(m.skorA));
+          badanSkor = `
+            <div class="grid grid-cols-3 items-center text-center gap-2 my-2.5">
+              <div class="min-w-0">
+                <div class="font-sport text-base sm:text-lg font-bold truncate ${menangA ? "text-amber-400" : "text-white"}">
+                  ${menangA ? "👑 " : ""}${esc(m.timA || "TBD")}
+                </div>
+              </div>
+              <div class="font-sport score-big text-3xl font-bold text-amber-400 tabular-nums">
+                ${m.status === "upcoming" ? `<span class="text-slate-500 text-xl">VS</span>` : `${esc(m.skorA ?? 0)} <span class="text-slate-600 text-xl">:</span> ${esc(m.skorB ?? 0)}`}
+              </div>
+              <div class="min-w-0">
+                <div class="font-sport text-base sm:text-lg font-bold truncate ${menangB ? "text-amber-400" : "text-white"}">
+                  ${menangB ? "👑 " : ""}${esc(m.timB || "TBD")}
+                </div>
+              </div>
+            </div>
+            ${m.detailSkor ? `<div class="text-center text-[11px] font-mono text-cyan-300/90 mb-1">${esc(m.detailSkor)}</div>` : ""}
+          `;
+        }
+
+        return `
+          <div class="bg-slate-900 border ${isLive ? "border-emerald-500/60 shadow-lg shadow-emerald-500/10" : "border-slate-800"} rounded-2xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2 text-xs mb-2">
+              <span class="font-semibold text-accent truncate">${esc(infoCabor.ikon || "🏅")} ${esc(infoCabor.nama)} • ${esc(m.babak || "Babak")}</span>
+              ${badgeStatus}
+            </div>
+
+            ${badanSkor}
+
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-800/80">
+              <span class="truncate">${m.lokasi ? `📍 ${esc(m.lokasi)}` : "📍 Arena Utama"}</span>
+              <span class="truncate text-right">${esc(m.catatan || (isFinished && m.pemenang ? `Pemenang: ${m.pemenang}` : ""))}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- RENDER KLASEMEN & FILTER KELOMPOK DINAMIS ---
+    function renderFilterKelompok() {
+      const container = document.getElementById("kelompok-filters");
+      const unik = [...new Set(daftarPeserta.map(p => p.kelompok).filter(Boolean))];
+
+      if (unik.length === 0) {
+        container.classList.add("hidden");
+        return;
+      }
+      container.classList.remove("hidden");
+
+      const tombol = ["all", ...unik];
+      container.innerHTML = tombol.map(k => {
+        const aktif = String(filterKelompok) === String(k);
+        const label = k === "all" ? "Semua" : k;
+        return `
+          <button onclick="setFilterKelompok('${esc(k)}')" class="px-3 py-1 rounded-lg text-xs font-semibold transition ${
+            aktif ? "bg-accent" : "text-slate-400 hover:text-white"
+          }">${esc(label)}</button>
+        `;
+      }).join("");
+    }
+
+    function setFilterKelompok(k) {
+      filterKelompok = k;
+      renderFilterKelompok();
+      renderKlasemen();
+    }
+
+    function renderKlasemen() {
+      const grid = document.getElementById("klasemen-grid");
+      if (daftarPeserta.length === 0) {
+        grid.innerHTML = `<p class="col-span-full text-xs text-slate-500 text-center py-4">Belum ada data peserta terdaftar.</p>`;
+        return;
+      }
+
+      const daftar = daftarPeserta
+        .map(t => ({
+          ...t,
+          poin: Number(dataKlasemen[t.id]?.poin || 0),
+          menang: Number(dataKlasemen[t.id]?.menang || 0)
+        }))
+        .filter(t => filterKelompok === "all" || String(t.kelompok) === String(filterKelompok))
+        .sort((a, b) => b.poin - a.poin || b.menang - a.menang || String(a.nama).localeCompare(String(b.nama)));
+
+      grid.innerHTML = daftar.map((t, idx) => `
+        <div onclick="pilihLacakPeserta('${esc(t.id)}'); document.getElementById('select-peserta').value='${esc(t.id)}'; window.scrollTo({top:0, behavior:'smooth'});"
+             class="cursor-pointer flex items-center justify-between bg-slate-950/80 hover:bg-slate-950 border border-slate-800/90 hover:border-slate-600 rounded-xl px-3.5 py-2.5 transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="font-sport text-sm w-6 text-center font-bold shrink-0 ${idx < 3 ? "text-amber-400" : "text-slate-500"}">#${idx + 1}</span>
+            ${t.kelompok ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded border bg-accent-soft text-accent border-accent shrink-0">${esc(t.kelompok)}</span>` : ""}
+            <span class="font-semibold text-sm text-white truncate">${esc(t.nama)}</span>
+          </div>
+          <div class="flex items-center gap-4 text-xs tabular-nums shrink-0">
+            <span class="text-slate-400 hidden sm:inline">${t.menang} Menang</span>
+            <span class="font-sport text-base font-bold text-accent">${t.poin} pts</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // --- KONEKSI & SINKRONISASI 100% DARI FIREBASE ---
+    function perbaruiBannerStatus() {
+      const banner = document.getElementById("status-banner");
+      if (!db) {
+        banner.classList.remove("hidden");
+        banner.className = "text-xs px-4 py-2.5 rounded-xl border bg-amber-500/10 border-amber-500/30 text-amber-300";
+        banner.textContent = "ℹ️ Mode Pratinjau Offline: Isi firebase-config.js agar seluruh data terbaca real-time dari Firebase.";
+      } else if (sumberDariTemplate.sports || sumberDariTemplate.participants) {
+        banner.classList.remove("hidden");
+        banner.className = "text-xs px-4 py-2.5 rounded-xl border bg-sky-500/10 border-sky-500/30 text-sky-300";
+        banner.textContent = "ℹ️ Database Firebase masih kosong — menampilkan template awal. Setelah Admin Utama menyimpan pengaturan di Tahap 2, halaman ini otomatis mengikuti data Firebase.";
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function muatTemplateCadangan() {
+      if (typeof MASTER_CABOR !== "undefined" && daftarLomba.length === 0) {
+        daftarLomba = MASTER_CABOR;
+        sumberDariTemplate.sports = true;
+      }
+      if (typeof MASTER_TIM !== "undefined" && daftarPeserta.length === 0) {
+        daftarPeserta = MASTER_TIM.map(t => ({
+          id: t.id,
+          nama: t.nama,
+          kelompok: t.jenjang ? `Kelas ${t.jenjang}` : (t.kelompok || "")
+        }));
+        sumberDariTemplate.participants = true;
+      }
+    }
+
+    if (db) {
+      db.ref("eventConfig").on("value", snap => {
+        if (snap.exists()) {
+          eventConfig = { ...eventConfig, ...snap.val() };
+        }
+        renderEventConfig();
+      });
+
+      db.ref("sports").on("value", snap => {
+        if (snap.exists()) {
+          daftarLomba = toArrayWithId(snap.val()).sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99));
+          sumberDariTemplate.sports = false;
+        } else {
+          daftarLomba = [];
+          muatTemplateCadangan();
+        }
+        perbaruiBannerStatus();
+        renderTabsLomba();
+        renderMatches();
+      });
+
+      db.ref("participants").on("value", snap => {
+        if (snap.exists()) {
+          daftarPeserta = toArrayWithId(snap.val());
+          sumberDariTemplate.participants = false;
+        } else {
+          daftarPeserta = [];
+          muatTemplateCadangan();
+        }
+        perbaruiBannerStatus();
+        renderDropdownPeserta();
+        renderFilterKelompok();
+        renderKlasemen();
+      });
+
+      db.ref("matches").on("value", snap => {
+        daftarMatch = toArrayWithId(snap.val());
+        renderMatches();
+      });
+
+      db.ref("standings").on("value", snap => {
+        dataKlasemen = snap.val() || {};
+        renderKlasemen();
+      });
+    } else {
+      muatTemplateCadangan();
+      perbaruiBannerStatus();
+    }
+
+    // Inisialisasi awal
+    renderEventConfig();
+    renderTabsLomba();
+    renderDropdownPeserta();
+    renderTabJadwalStyling();
+    renderMatches();
+    renderFilterKelompok();
+    renderKlasemen();
+  </script>
+</body>
+</html>

@@ -586,32 +586,56 @@
       if (typeof MASTER_TIM !== "undefined" && daftarPeserta.length === 0) { daftarPeserta = MASTER_TIM.map(t => ({ id: t.id, nama: t.nama, kelompok: t.jenjang ? `Kelas ${t.jenjang}` : (t.kelompok || "") })); sumberDariTemplate.participants = true; }
     }
 
-    // --- KONEKSI FIREBASE (OPTIMASI .get() UNTUK CONFIG & SPONSOR) ---
+    // --- KONEKSI FIREBASE (FULL REAL-TIME) ---
     if (db) {
-      db.ref("eventConfig").get().then(snap => {
-        if (snap.exists()) eventConfig = { ...eventConfig, ...snap.val() };
-        renderEventConfig();
+      db.ref("eventConfig").on("value", snap => {
+        if (snap.exists()) {
+          eventConfig = { ...eventConfig, ...snap.val() };
+          renderEventConfig();
+        }
       });
 
-      db.ref("sponsors").get().then(snap => {
+      db.ref("sponsors").on("value", snap => {
         daftarSponsorPublik = toArrayWithId(snap.val());
         renderSponsorGrid();
       });
 
       db.ref("sports").on("value", snap => {
-        if (snap.exists()) { daftarLomba = toArrayWithId(snap.val()).sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99)); sumberDariTemplate.sports = false; }
-        else { daftarLomba = []; muatTemplateCadangan(); }
-        perbaruiBannerStatus(); renderTabsLomba(); renderMatches();
+        if (snap.exists()) {
+          daftarLomba = toArrayWithId(snap.val()).sort((a, b) => (a.urutan ?? 99) - (b.urutan ?? 99));
+          sumberDariTemplate.sports = false;
+        } else {
+          daftarLomba = [];
+          muatTemplateCadangan();
+        }
+        perbaruiBannerStatus();
+        renderTabsLomba();
+        renderMatches();
       });
 
       db.ref("participants").on("value", snap => {
-        if (snap.exists()) { daftarPeserta = toArrayWithId(snap.val()); sumberDariTemplate.participants = false; }
-        else { daftarPeserta = []; muatTemplateCadangan(); }
-        perbaruiBannerStatus(); renderDropdownPeserta(); renderFilterKelompok(); renderKlasemen();
+        if (snap.exists()) {
+          daftarPeserta = toArrayWithId(snap.val());
+          sumberDariTemplate.participants = false;
+        } else {
+          daftarPeserta = [];
+          muatTemplateCadangan();
+        }
+        perbaruiBannerStatus();
+        renderDropdownPeserta();
+        renderFilterKelompok();
+        renderKlasemen();
       });
 
-      db.ref("matches").on("value", snap => { daftarMatch = toArrayWithId(snap.val()); renderMatches(); });
-      db.ref("standings").on("value", snap => { dataKlasemen = snap.val() || {}; renderKlasemen(); });
+      db.ref("matches").on("value", snap => {
+        daftarMatch = toArrayWithId(snap.val());
+        renderMatches();
+      });
+
+      db.ref("standings").on("value", snap => {
+        dataKlasemen = snap.val() || {};
+        renderKlasemen();
+      });
     } else {
       muatTemplateCadangan();
       perbaruiBannerStatus();

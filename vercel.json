@@ -1,0 +1,13 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/juri",
+      "destination": "/admin.html?role=juri"
+    },
+    {
+      "source": "/wasit",
+      "destination": "/admin.html?role=juri"
+    }
+  ]
+}

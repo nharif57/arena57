@@ -1,152 +1,55 @@
 /**
- * ARENA57 — Master Data Cabang Lomba & Peserta/Tim
- * Digunakan oleh Panel Admin & Halaman Live Score (SMPN 57 Surabaya)
+ * data-master.js — DATA AWAL ARENA57 (template cabang lomba & kelas)
+ *
+ * File ini HANYA berisi data (daftar lomba dan daftar kelas), bukan tampilan.
+ * Dipakai oleh dua halaman:
+ *   1. admin.html → tombol "📥 Muat Template" menyalin data ini ke Firebase.
+ *   2. index.html → tampilan cadangan jika database Firebase masih KOSONG.
+ *
+ * Setelah data masuk ke Firebase, semua perubahan (tambah/ubah/hapus lomba
+ * dan kelas) dilakukan lewat halaman admin, bukan lewat file ini.
+ *
+ * ─────────────────────────────────────────────────────────────
+ * CARA MENGUBAH DATA (aman untuk pemula)
+ * ─────────────────────────────────────────────────────────────
+ * • Tambah lomba : salin satu baris { ... }, tempel di bawahnya, ubah isinya.
+ *                  Jangan lupa tanda koma (,) di akhir baris.
+ * • Hapus lomba  : hapus satu baris { ... } utuh.
+ * • id           : huruf kecil, angka, dan tanda minus (-) saja. Harus unik.
+ * • mesin        : pilih salah satu dari lima di bawah ini.
+ *
+ *     "timer-team" → Babak + timer          (Futsal, Basket, Handball)
+ *     "rally-set"  → Game/Set sampai poin   (Bulu Tangkis, Tenis Meja)
+ *     "chess"      → Duel & catur           (Catur, duel 1 lawan 1)
+ *     "quiz"       → Kuis banyak regu       (Cerdas Cermat)
+ *     "judge"      → Penilaian juri         (Seni, Vokal, Tari)
  */
 
-(function (global) {
-  "use strict";
+const MASTER_CABOR = [
+  { id: "futsal",        nama: "Futsal",        ikon: "⚽", kategori: "Olahraga", mesin: "timer-team", urutan: 1 },
+  { id: "basket",        nama: "Bola Basket",   ikon: "🏀", kategori: "Olahraga", mesin: "timer-team", urutan: 2 },
+  { id: "bulu-tangkis",  nama: "Bulu Tangkis",  ikon: "🏸", kategori: "Olahraga", mesin: "rally-set",  urutan: 3 },
+  { id: "tenis-meja",    nama: "Tenis Meja",    ikon: "🏓", kategori: "Olahraga", mesin: "rally-set",  urutan: 4 },
+  { id: "catur",         nama: "Catur",         ikon: "♟️", kategori: "Akademik", mesin: "chess",      urutan: 5 },
+  { id: "cerdas-cermat", nama: "Cerdas Cermat", ikon: "🧠", kategori: "Akademik", mesin: "quiz",       urutan: 6 },
+  { id: "vokal-grup",    nama: "Vokal Grup",    ikon: "🎤", kategori: "Seni",     mesin: "judge",      urutan: 7 }
+];
 
-  const MASTER_CABOR = [
-    {
-      id: "futsal",
-      nama: "Futsal Putra",
-      kategori: "Olahraga Tim",
-      mode: "timer-team",
-      targetPoin: 0,
-      durasiMenit: 10,
-      jumlahGame: 1,
-      poinMenang: 30,
-      poinSeri: 15,
-      poinKalah: 10,
-      pesertaPerLaga: 2,
-      deskripsi: "Pertandingan futsal antar kelas dengan waktu pertandingan terukur."
-    },
-    {
-      id: "voli",
-      nama: "Bola Voli",
-      kategori: "Olahraga Tim",
-      mode: "best-of-3",
-      targetPoin: 25,
-      durasiMenit: 0,
-      jumlahGame: 3,
-      poinMenang: 30,
-      poinSeri: 0,
-      poinKalah: 10,
-      pesertaPerLaga: 2,
-      deskripsi: "Sistem Best-of-3 (2 kemenangan set/game untuk menang laga)."
-    },
-    {
-      id: "badminton",
-      nama: "Bulu Tangkis",
-      kategori: "Raketsport",
-      mode: "best-of-3",
-      targetPoin: 21,
-      durasiMenit: 0,
-      jumlahGame: 3,
-      poinMenang: 30,
-      poinSeri: 0,
-      poinKalah: 10,
-      pesertaPerLaga: 2,
-      deskripsi: "Sistem Best-of-3 rally point target 21 poin."
-    },
-    {
-      id: "basket",
-      nama: "Basket 3x3",
-      kategori: "Olahraga Tim",
-      mode: "points-race",
-      targetPoin: 15,
-      durasiMenit: 8,
-      jumlahGame: 1,
-      poinMenang: 30,
-      poinSeri: 0,
-      poinKalah: 10,
-      pesertaPerLaga: 2,
-      deskripsi: "Perlombaan poin ke target skor atau batas waktu."
-    },
-    {
-      id: "estafet",
-      nama: "Estafet / Lari Cepat",
-      kategori: "Atletik",
-      mode: "multi",
-      targetPoin: 1,
-      durasiMenit: 0,
-      jumlahGame: 1,
-      poinMenang: 30,
-      poinSeri: 0,
-      poinKalah: 10,
-      pesertaPerLaga: 7,
-      deskripsi: "Perlombaan multi-regu serentak dengan penentuan peringkat/juara."
-    },
-    {
-      id: "cerdas-cermat",
-      nama: "Cerdas Cermat Informatika",
-      kategori: "Akademik & KKA",
-      mode: "quiz",
-      targetPoin: 100,
-      durasiMenit: 15,
-      jumlahGame: 1,
-      poinMenang: 30,
-      poinSeri: 0,
-      poinKalah: 10,
-      pesertaPerLaga: 2,
-      deskripsi: "Penilaian poin soal benar/salah dengan tombol penalti & bonus."
-    },
-    {
-      id: "senam-kreasi",
-      nama: "Senam Kreasi / Ritma",
-      kategori: "Seni & Gerak",
-      mode: "judge",
-      targetPoin: 100,
-      durasiMenit: 5,
-      jumlahGame: 1,
-      poinMenang: 30,
-      poinSeri: 0,
-      poinKalah: 10,
-      pesertaPerLaga: 2,
-      deskripsi: "Penilaian berbasis skor/poin juri secara langsung."
-    }
-  ];
+/**
+ * DAFTAR KELAS PESERTA
+ * Dibuat otomatis dari pengaturan di bawah → default: 7A–7H, 8A–8H, 9A–9H (24 kelas).
+ */
+const PENGATURAN_KELAS = {
+  jenjang: ["7", "8", "9"],                              // tingkat kelas
+  huruf: ["A", "B", "C", "D", "E", "F", "G", "H"],       // rombel per tingkat
+  ikutSemuaLomba: true                                   // true = tiap kelas otomatis terdaftar di semua lomba
+};
 
-  const DAFTAR_KELAS_9 = [
-    { id: "kls-9a", nama: "Tim Kelas 9A", kelas: "9A", caborDefault: "all" },
-    { id: "kls-9b", nama: "Tim Kelas 9B", kelas: "9B", caborDefault: "all" },
-    { id: "kls-9c", nama: "Tim Kelas 9C", kelas: "9C", caborDefault: "all" },
-    { id: "kls-9d", nama: "Tim Kelas 9D", kelas: "9D", caborDefault: "all" },
-    { id: "kls-9e", nama: "Tim Kelas 9E", kelas: "9E", caborDefault: "all" },
-    { id: "kls-9f", nama: "Tim Kelas 9F", kelas: "9F", caborDefault: "all" },
-    { id: "kls-9g", nama: "Tim Kelas 9G", kelas: "9G", caborDefault: "all" }
-  ];
-
-  // MASTER_TIM dibuat per cabor agar mudah difilter maupun dipakai lintas cabor
-  const MASTER_TIM = MASTER_CABOR.flatMap((cabor) =>
-    DAFTAR_KELAS_9.map((kls) => ({
-      id: `${cabor.id}-${kls.id}`,
-      nama: kls.nama,
-      kelas: kls.kelas,
-      caborId: cabor.id,
-      caborNama: cabor.nama
-    }))
-  );
-
-  function cloneMasterCabor() {
-    return MASTER_CABOR.map((item) => ({ ...item }));
-  }
-
-  function cloneMasterTim(caborId = null) {
-    const list = caborId
-      ? MASTER_TIM.filter((t) => t.caborId === caborId)
-      : MASTER_TIM;
-    return list.map((item) => ({ ...item }));
-  }
-
-  // Ekspos ke global scope (window / globalThis) agar kompatibel dengan semua skrip lama & baru
-  global.MASTER_CABOR = MASTER_CABOR;
-  global.MASTER_TIM = MASTER_TIM;
-  global.DAFTAR_KELAS_9 = DAFTAR_KELAS_9;
-  global.ARENA57_MASTER = {
-    version: "2026.12-upgraded",
-    getCabor: cloneMasterCabor,
-    getTim: cloneMasterTim,
-    getDaftarKelas: () => DAFTAR_KELAS_9.map((k) => ({ ...k }))
-  };
-})(typeof globalThis !== "undefined" ? globalThis : window);
+const MASTER_TIM = PENGATURAN_KELAS.jenjang.flatMap(j =>
+  PENGATURAN_KELAS.huruf.map(h => ({
+    id: `kelas-${j}${h.toLowerCase()}`,   // contoh: kelas-7a
+    nama: `${j}${h}`,                     // contoh: 7A
+    jenjang: j,                           // dipakai untuk label "Kelas 7", "Kelas 8", "Kelas 9"
+    caborIds: PENGATURAN_KELAS.ikutSemuaLomba ? MASTER_CABOR.map(c => c.id) : []
+  }))
+);

@@ -22,6 +22,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <style>
+    button, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     body { font-family: 'Inter', sans-serif; background-color: #0B0F19; color: #F8FAFC; }
     .font-sport { font-family: 'Chakra Petch', sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -1068,7 +1069,7 @@
       if (namaTab === "rekap") renderRekapJuara();
       if (namaTab === "wasit") renderTabWasit();
       if (namaTab === "identitas") buatQRCodeLive();
-      if (namaTab === "jadwal") { renderVisualBagan(); periksaBentrokLintasCabor(); }
+      if (namaTab === "jadwal") renderDaftarMatchAdmin();
     }
 
     // --- REKAP ---
@@ -1327,12 +1328,13 @@
         .sort((a, b) => (urut[a.status || "upcoming"] || 9) - (urut[b.status || "upcoming"] || 9) || (a.urutanBabak || 9) - (b.urutanBabak || 9));
 
       document.getElementById("jumlah-match-skor").textContent = list.length;
-      container.innerHTML = list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">Tidak ada pertandingan.</p>` : list.map(m => {
+      const htmlDaftar = list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">Tidak ada pertandingan.</p>` : list.map(m => {
         const c = daftarLomba.find(x => x.id === m.caborId) || { nama: m.caborId, ikon: "🏅" };
         const st = m.status || "upcoming", regu = toArrayWithId(m.regu);
         const judul = (m.mode === "multi" && regu.length > 0) ? regu.map(r => `${r.nama} (${r.skor ?? 0})`).join(" • ") : `${m.timA || "TBD"} ${st === "upcoming" ? "vs" : `${m.skorA ?? 0}-${m.skorB ?? 0}`} ${m.timB || "TBD"}`;
         return `<button type="button" onclick="pilihMatchWasit('${escJs(m.id)}')" class="w-full text-left p-3 rounded-xl border ${m.id === matchAktifId ? "bg-cyan-500/15 border-cyan-400" : "bg-slate-950/80 border-slate-800"}"><div class="flex justify-between text-[11px] mb-1"><span class="text-cyan-400 font-semibold">${esc(c.ikon)} ${esc(c.nama)} • ${esc(m.babak)}</span><span class="uppercase text-[10px] text-amber-300">${esc(st)}</span></div><div class="font-semibold text-xs text-white truncate">${esc(judul)}</div></button>`;
       }).join("");
+      if (container.dataset.h !== htmlDaftar) { container.dataset.h = htmlDaftar; container.innerHTML = htmlDaftar; }
     }
 
     function pilihMatchWasit(id) {
@@ -1340,14 +1342,29 @@
       renderDaftarMatchSkor(); renderPanelMejaWasit(true);
     }
 
+    // Panel tidak dibangun ulang tiap skor berubah (agar tombol tidak "berkedip" saat timer jalan),
+    // jadi angka skornya harus diperbarui langsung di tempat.
+    function getar() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+
+    function perbaruiAngkaPanel(m, reguArr) {
+      const setTeks = (id, nilai) => {
+        const el = document.getElementById(id);
+        if (el && nilai !== undefined && nilai !== null && el.textContent !== String(nilai)) el.textContent = nilai;
+      };
+      setTeks("op-val-skorA", m.skorA);
+      setTeks("op-val-skorB", m.skorB);
+      if (reguArr.length) reguArr.forEach((r, i) => setTeks(`op-regu-skor-${i}`, r.skor ?? 0));   // kuis multi-regu
+      else { setTeks("op-regu-skor-0", m.skorA ?? 0); setTeks("op-regu-skor-1", m.skorB ?? 0); }    // kuis/juri 1 lawan 1
+    }
+
     function renderPanelMejaWasit(paksa = false) {
       const panel = document.getElementById("panel-meja-wasit"); if (!panel || !matchAktifId) return;
       const m = daftarMatch.find(x => x.id === matchAktifId); if (!m) return;
       const cabor = daftarLomba.find(c => c.id === m.caborId) || { nama: m.caborId, ikon: "🏅", mesin: "timer-team" };
       const mesin = cabor.mesin || "timer-team", st = m.status || "upcoming", reguArr = toArrayWithId(m.regu), isMulti = m.mode === "multi" || reguArr.length > 0;
-      const key = `${m.id}_${st}_${mesin}_${isMulti ? reguArr.length : "1v1"}_${m.timA}_${m.timB}_${JSON.stringify(m.games || [])}`;
+      const key = `${m.id}_${st}_${mesin}_${isMulti ? reguArr.length : "1v1"}_${m.timA}_${m.timB}_${m.babak}_${JSON.stringify(m.games || [])}`;
 
-      if (!paksa && lastRenderedMatchKey === key) return;
+      if (!paksa && lastRenderedMatchKey === key) { perbaruiAngkaPanel(m, reguArr); return; }
       lastRenderedMatchKey = key;
       if (mesin === "timer-team" && !timerJalan) timerDetik = Number(m.timerSisa ?? 600);
 
@@ -1418,9 +1435,9 @@
           <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3">
             <div class="flex justify-between items-center">
               <select id="tm-babak" onchange="sinkronDetailTimer()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                <option value="Babak 1">Babak 1</option>
-                <option value="Babak 2">Babak 2</option>
-                <option value="Extra Time">Extra Time</option>
+                <option value="Babak 1" ${(m.babakPeriode || "Babak 1") === "Babak 1" ? "selected" : ""}>Babak 1</option>
+                <option value="Babak 2" ${m.babakPeriode === "Babak 2" ? "selected" : ""}>Babak 2</option>
+                <option value="Extra Time" ${m.babakPeriode === "Extra Time" ? "selected" : ""}>Extra Time</option>
               </select>
               <div class="flex gap-1.5">
                 <input id="tm-menit-set" type="number" value="10" class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-center text-white">
@@ -1480,6 +1497,7 @@
 
     async function ubahPoinGame(matchId, gameIdx, sisi, delta) {
       if (!cekDb()) return;
+      getar();
       const m = daftarMatch.find(x => x.id === matchId);
       const cabor = daftarLomba.find(c => c.id === m?.caborId) || {};
       if (!bisaUbahMatch(m)) return;
@@ -1559,6 +1577,7 @@
 
     async function ubahSkor1v1(matchId, sisi, delta) {
       if (!cekDb()) return;
+      getar();
       const m = daftarMatch.find(x => x.id === matchId); if (!bisaUbahMatch(m)) return;
       const field = sisi === "A" ? "skorA" : "skorB";
       if (Number(m[field] || 0) + delta < 0) return;
@@ -1599,6 +1618,7 @@
 
     async function ubahSkorKuis(id, idx, isMulti, delta) {
       if (!cekDb()) return;
+      getar();
       const m = daftarMatch.find(x => x.id === id); if (!bisaUbahMatch(m)) return;
       if (isMulti) {
         const regu = toArrayWithId(m.regu);
@@ -2631,6 +2651,18 @@
       tampilNotif("Data publik sudah dibersihkan.");
     }
 
+    // Jadwal/bagan/rekap berat dirender. Saat timer jalan, data berubah tiap detik,
+    // jadi hanya dirender bila tab-nya sedang dibuka, dan digabung per 0,4 detik.
+    let timerRenderBerat = null;
+    function jadwalkanRenderBerat() {
+      if (timerRenderBerat) return;
+      timerRenderBerat = setTimeout(() => {
+        timerRenderBerat = null;
+        if (tabAktif === "jadwal") renderDaftarMatchAdmin();
+        if (tabAktif === "rekap") renderRekapJuara();
+      }, 400);
+    }
+
     function muatListenerRTDB() {
       if (typeof db === "undefined" || !db || rtdbListenersAttached) return;
       rtdbListenersAttached = true;
@@ -2664,9 +2696,10 @@
       });
 
       db.ref("matches").on("value", s => {
-        daftarMatch = toArrayWithId(s.val()); renderDaftarMatchAdmin(); renderDaftarMatchSkor();
-        if (tabAktif === "rekap") renderRekapJuara();
-        if (matchAktifId) renderPanelMejaWasit(false);
+        daftarMatch = toArrayWithId(s.val());
+        if (matchAktifId) renderPanelMejaWasit(false);   // angka skor: langsung
+        renderDaftarMatchSkor();
+        jadwalkanRenderBerat();                           // jadwal, bagan, rekap: ditunda
       });
 
       db.ref("standings").on("value", s => { dataKlasemen = s.val() || {}; if (tabAktif === "rekap") renderRekapJuara(); });

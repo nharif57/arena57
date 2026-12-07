@@ -1,25 +1,22 @@
 {
-  "name": "ARENA57 — Panel Admin & Wasit",
-  "short_name": "ARENA57 Admin",
-  "description": "Aplikasi kontrol skor real-time dan manajemen turnamen ARENA57.",
-  "start_url": "./admin.html",
-  "scope": "./",
+  "name": "ARENA57 — Live Event Hub",
+  "short_name": "ARENA57",
+  "description": "Platform live score, jadwal pertandingan, visual bagan, dan klasemen event sekolah SMPN 57 Surabaya.",
+  "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#0B0F19",
   "theme_color": "#0B0F19",
+  "orientation": "any",
   "icons": [
     {
-      "src": "logo-smpn57.png",
+      "src": "logo-smpn57.jpg",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/jpeg"
     },
     {
-      "src": "logo-smpn57.png",
+      "src": "logo-smpn57.jpg",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/jpeg"
     }
   ]
 }

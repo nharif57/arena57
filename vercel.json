@@ -1,28 +1,7 @@
 {
   "cleanUrls": true,
-  "rewrites": [
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/juri", "destination": "/admin.html?role=juri" },
-    { "source": "/wasit", "destination": "/admin.html?role=juri" }
-  ],
-  "headers": [
-    {
-      "source": "/service-worker.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/manifest.json",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        }
-      ]
-    }
+  "redirects": [
+    { "source": "/wasit", "destination": "/admin", "permanent": false },
+    { "source": "/juri", "destination": "/admin", "permanent": false }
   ]
 }

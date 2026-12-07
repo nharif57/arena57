@@ -819,8 +819,8 @@
             </div>
           </div>
           <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 space-y-2">
-            <h3 class="font-sport text-sm font-bold text-amber-300">🧹 Bersihkan Email Lama dari Data Publik</h3>
-            <p class="text-[11px] text-slate-300">Versi lama menyimpan email admin &amp; operator di data yang bisa dibaca penonton. Klik sekali untuk menghapusnya.</p>
+            <h3 class="font-sport text-sm font-bold text-amber-300">🧹 Bersihkan &amp; Pindahkan Data Lama</h3>
+            <p class="text-[11px] text-slate-300">Versi lama menyimpan email admin/operator dan gambar template piagam di data yang ikut terunduh oleh penonton. Klik sekali untuk menghapus email lama dan memindahkan template piagam ke area khusus admin.</p>
             <button type="button" onclick="bersihkanEmailPublik()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Bersihkan Sekarang</button>
           </div>
         </div>
@@ -881,7 +881,7 @@
     let eventConfig = {
       namaEvent: "ARENA57",
       subjudul: "Class Meeting SMPN 57 Surabaya",
-      logoUrl: "logo-smpn57.jpg",
+      logoUrl: "",
       runningText: "",
       warnaAksen: "cyan",
       kredit: "",
@@ -900,7 +900,7 @@
     let peranDb = null, peranSiap = false, daftarOperator = [], operatorListenerAttached = false;
     let tabAktif = "skor", filterStatusSkor = "all", matchAktifId = null, lastRenderedMatchKey = "";
     let timerInterval = null, timerDetik = 600, timerJalan = false;
-    let filterJenjangAktif = "", templatePiagamBase64 = "";
+    let filterJenjangAktif = "", templatePiagamBase64 = "", templatePiagamPrivat = "", templatePiagamLama = "";
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     const escJs = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;").replace(/\n/g, " ");
@@ -1197,14 +1197,14 @@
           const canvas = document.createElement("canvas"), maxW = 1600, scale = img.width > maxW ? maxW / img.width : 1;
           canvas.width = img.width * scale; canvas.height = img.height * scale;
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          db.ref("eventConfig/templatePiagam").set(canvas.toDataURL("image/jpeg", 0.85)).then(() => tampilNotif("Template piagam disimpan!"));
+          db.ref("private/templatePiagam").set(canvas.toDataURL("image/jpeg", 0.85)).then(() => tampilNotif("Template piagam disimpan!"));
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function hapusTemplatePiagam() { if (cekDb() && confirm("Hapus template piagam?")) db.ref("eventConfig/templatePiagam").remove(); }
+    function hapusTemplatePiagam() { if (cekDb() && confirm("Hapus template piagam?")) Promise.all([db.ref("private/templatePiagam").remove(), db.ref("eventConfig/templatePiagam").remove()]); }
 
     function cetakPiagam(namaPeserta, juaraKe, namaCabor) {
       if (!namaPeserta || namaPeserta === "-") return tampilNotif("Juara belum ditentukan.", "err");
@@ -1800,10 +1800,10 @@
     }
 
     async function muatTemplateKeFirebase() {
-      if (!cekDb() || typeof MASTER_CABOR === "undefined" || !confirm("Muat template?")) return;
+      if (!cekDb() || typeof MASTER_CABOR === "undefined" || !confirm("Muat template cabang lomba & kelas? Data dengan ID yang sama akan ditimpa.")) return;
       const s = {}, p = {};
       MASTER_CABOR.forEach((c, i) => { s[c.id] = { id: c.id, nama: c.nama, ikon: c.ikon, kategori: c.kategori, mesin: c.mesin, sistem: c.mesin === "quiz" ? "multi" : "knockout", urutan: i + 1, targetPoin: c.mesin === "rally-set" ? 21 : 0, batasDeuce: 0 }; });
-      if (typeof MASTER_TIM !== "undefined") MASTER_TIM.forEach(t => { p[t.id] = { id: t.id, nama: t.nama, kelompok: t.jenjang ? `Kelas ${t.jenjang}` : "", caborIds: [] }; });
+      if (typeof MASTER_TIM !== "undefined") MASTER_TIM.forEach(t => { p[t.id] = { id: t.id, nama: t.nama, kelompok: t.jenjang ? `Kelas ${t.jenjang}` : "", caborIds: t.caborIds || [] }; });
       await db.ref("sports").update(s); await db.ref("participants").update(p);
       tampilNotif("Template dimuat!");
     }
@@ -2465,11 +2465,23 @@
         renderDaftarLomba();
         if (tabAktif === "wasit") renderTabWasit();
       }, err => { console.error(err); tampilNotif("Gagal membaca daftar wasit. Periksa Rules Firebase.", "err"); });
+      db.ref("private/templatePiagam").on("value", snap => {
+        templatePiagamPrivat = snap.val() || ""; terapkanTemplatePiagam();
+      }, err => console.error(err));
+    }
+
+    // Template piagam disimpan di node "private" (hanya admin) agar tidak ikut terunduh oleh penonton
+    function terapkanTemplatePiagam() {
+      templatePiagamBase64 = templatePiagamPrivat || templatePiagamLama || "";
+      const img = document.getElementById("prev-template-piagam"), st = document.getElementById("status-template-piagam");
+      if (!img || !st) return;
+      if (templatePiagamBase64) { img.src = templatePiagamBase64; img.classList.remove("hidden"); st.textContent = "Template A4 Landscape siap digunakan"; }
+      else { img.classList.add("hidden"); st.textContent = "Ekspor desain dari Canva sebagai PNG/JPG lalu unggah di sini."; }
     }
 
     function hentikanListenerOperator() {
-      if (operatorListenerAttached && typeof db !== "undefined" && db) db.ref("operators").off("value");
-      operatorListenerAttached = false; daftarOperator = [];
+      if (operatorListenerAttached && typeof db !== "undefined" && db) { db.ref("operators").off("value"); db.ref("private/templatePiagam").off("value"); }
+      operatorListenerAttached = false; daftarOperator = []; templatePiagamPrivat = ""; terapkanTemplatePiagam();
     }
 
     function namaWasitUntukCabor(caborId) {
@@ -2611,6 +2623,10 @@
       if (!confirm("Hapus field email admin/operator lama dari data publik?")) return;
       const u = { "eventConfig/adminEmail": null };
       daftarLomba.forEach(c => { u[`sports/${c.id}/operatorEmail`] = null; });
+      if (templatePiagamLama) {   // pindahkan template piagam lama ke node privat
+        if (!templatePiagamPrivat) u["private/templatePiagam"] = templatePiagamLama;
+        u["eventConfig/templatePiagam"] = null;
+      }
       await db.ref().update(u);
       tampilNotif("Data publik sudah dibersihkan.");
     }
@@ -2621,12 +2637,7 @@
 
       db.ref("eventConfig").on("value", s => {
         if (s.exists()) {
-          const val = s.val(); eventConfig = { ...eventConfig, ...val }; templatePiagamBase64 = val.templatePiagam || "";
-          const img = document.getElementById("prev-template-piagam"), st = document.getElementById("status-template-piagam");
-          if (img && st) {
-            if (templatePiagamBase64) { img.src = templatePiagamBase64; img.classList.remove("hidden"); st.textContent = "Template A4 Landscape siap digunakan"; }
-            else { img.classList.add("hidden"); st.textContent = "Ekspor desain dari Canva sebagai PNG/JPG lalu unggah di sini."; }
-          }
+          const val = s.val(); eventConfig = { ...eventConfig, ...val }; templatePiagamLama = val.templatePiagam || ""; terapkanTemplatePiagam();
           if (val.penandatangan) {
             const p = val.penandatangan;
             if (p.kota) document.getElementById("rekap-kota").value = p.kota;

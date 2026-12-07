@@ -1,22 +1,56 @@
 {
-  "name": "ARENA57 — Live Event Hub",
+  "id": "/",
+  "name": "ARENA57 — Live Score & Turnamen SMPN 57 Surabaya",
   "short_name": "ARENA57",
-  "description": "Platform live score, jadwal pertandingan, visual bagan, dan klasemen event sekolah SMPN 57 Surabaya.",
-  "start_url": "./index.html",
+  "description": "Platform skor langsung, bagan pertandingan, klasemen, dan manajemen event olahraga & lomba SMP Negeri 57 Surabaya.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0B0F19",
-  "theme_color": "#0B0F19",
   "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "lang": "id-ID",
+  "categories": ["sports", "education", "utilities"],
   "icons": [
     {
-      "src": "logo-smpn57.jpg",
+      "src": "./logo-smpn57.jpg",
       "sizes": "192x192",
-      "type": "image/jpeg"
+      "type": "image/jpeg",
+      "purpose": "any maskable"
     },
     {
-      "src": "logo-smpn57.jpg",
+      "src": "./logo-smpn57.jpg",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live Score & Bagan",
+      "short_name": "Live Score",
+      "description": "Buka papan skor langsung dan bagan pertandingan",
+      "url": "/",
+      "icons": [
+        {
+          "src": "./logo-smpn57.jpg",
+          "sizes": "192x192",
+          "type": "image/jpeg"
+        }
+      ]
+    },
+    {
+      "name": "Panel Admin & Wasit",
+      "short_name": "Panel Admin",
+      "description": "Kelola skor pertandingan, jadwal, dan klasemen",
+      "url": "/admin",
+      "icons": [
+        {
+          "src": "./logo-smpn57.jpg",
+          "sizes": "192x192",
+          "type": "image/jpeg"
+        }
+      ]
     }
   ]
 }

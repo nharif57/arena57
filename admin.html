@@ -221,7 +221,11 @@
     <div class="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
       <div class="text-4xl">🛡️</div>
       <h2 class="font-sport text-xl font-bold text-amber-400">AKUN BELUM TERDAFTAR DI EVENT</h2>
-      <p class="text-xs text-slate-300">Akun <strong id="unauth-email" class="text-white"></strong> belum didaftarkan sebagai Admin Utama atau Operator Cabang Lomba.</p>
+      <p class="text-xs text-slate-300">Akun <strong id="unauth-email" class="text-white"></strong> belum didaftarkan sebagai Admin Utama atau Wasit/Juri.</p>
+      <div class="text-left bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
+        <p class="text-[11px] text-slate-400">ID akun (UID) Anda — kirim ke Admin Utama bila perlu:</p>
+        <code id="unauth-uid" class="block text-[11px] text-cyan-300 break-all select-all"></code>
+      </div>
       <div class="flex gap-2 pt-2">
         <button type="button" onclick="logout()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Keluar</button>
         <a href="index.html" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Lihat Live Score</a>
@@ -255,6 +259,7 @@
         <button type="button" onclick="bukaTab('peserta')" data-tab="peserta" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">👥 Peserta &amp; Kelas</button>
         <button type="button" onclick="bukaTab('jadwal')" data-tab="jadwal" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">📅 Bagan &amp; Jadwal</button>
         <button type="button" onclick="bukaTab('sponsor')" data-tab="sponsor" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🤝 Sponsor</button>
+        <button type="button" onclick="bukaTab('wasit')" data-tab="wasit" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">👤 Akun Wasit</button>
         <button type="button" onclick="bukaTab('sistem')" data-tab="sistem" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">⚙️ Cadangan &amp; Reset</button>
       </nav>
     </header>
@@ -437,7 +442,7 @@
                 <option value="violet">Royal Violet</option>
               </select>
             </div>
-            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Email Admin Utama (pisahkan koma)</label><input id="cfg-admin-email" type="text" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-cyan-300" /></div>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Akun Admin yang Sedang Login</label><input id="cfg-admin-email" type="text" readonly class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-cyan-300 opacity-80" /></div>
 
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Zona Waktu Event</label>
@@ -561,7 +566,7 @@
               <div><label class="block text-xs text-slate-300 mb-1">Sistem</label><select id="lomba-sistem" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="knockout">Sistem Gugur</option><option value="multi">Multi-Regu</option><option value="group">Grup / Liga</option></select></div>
               <div><label class="block text-xs text-slate-300 mb-1">Urutan</label><input id="lomba-urutan" type="number" min="1" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
             </div>
-            <div><label class="block text-xs text-slate-300 mb-1">Email Operator / Wasit</label><input id="lomba-operator-email" type="text" placeholder="wasit@smpn57.sch.id" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-cyan-300" /></div>
+            <div class="text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">👤 Wasit/juri lomba ini diatur di tab <b>Akun Wasit</b>.<input id="lomba-operator-email" type="hidden" /></div>
             <div><label class="block text-xs text-slate-300 mb-1">Kategori</label><input id="lomba-kategori" type="text" placeholder="Olahraga / Akademik" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
             <button type="submit" class="w-full py-2.5 rounded-xl font-sport font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950">💾 SIMPAN CABANG LOMBA</button>
           </form>
@@ -783,6 +788,48 @@
       </section>
 
       <!-- TAB SISTEM -->
+            <section id="tab-wasit" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h2 id="judul-form-wasit" class="font-sport text-base font-bold text-white">➕ Buat Akun Wasit / Juri</h2>
+            <form onsubmit="simpanWasit(event)" class="space-y-3">
+              <input type="hidden" id="wasit-edit-uid" />
+              <div><label class="block text-xs text-slate-300 mb-1">Nama Wasit / Juri</label><input id="wasit-nama" type="text" required placeholder="Contoh: Pak Budi (Futsal)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Email Login</label><input id="wasit-email" type="email" required placeholder="wasit.futsal@gmail.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+              <div id="wasit-pw-wrap">
+                <label class="block text-xs text-slate-300 mb-1">Password Awal (minimal 6 karakter)</label>
+                <div class="flex gap-2">
+                  <input id="wasit-password" type="text" autocomplete="off" placeholder="Ketik atau klik 🎲" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+                  <button type="button" onclick="buatPasswordAcak()" class="shrink-0 px-3 rounded-xl bg-slate-800 text-sm border border-slate-700" title="Buat password acak">🎲</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Cabang lomba yang dipegang</label>
+                <div id="wasit-cabor-list" class="flex flex-wrap gap-2"></div>
+              </div>
+              <div class="flex gap-2">
+                <button id="btn-simpan-wasit" type="submit" class="flex-1 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">➕ BUAT AKUN</button>
+                <button id="btn-batal-wasit" type="button" onclick="resetFormWasit()" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">Batal</button>
+              </div>
+            </form>
+            <div id="wasit-hasil" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 space-y-2">
+              <p class="text-xs font-bold text-emerald-300">✅ Akun berhasil dibuat. Catat sekarang — password tidak ditampilkan lagi:</p>
+              <pre id="wasit-hasil-teks" class="text-[11px] text-white whitespace-pre-wrap break-all"></pre>
+              <button type="button" onclick="salinKredensial()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">📋 Salin</button>
+            </div>
+          </div>
+          <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 space-y-2">
+            <h3 class="font-sport text-sm font-bold text-amber-300">🧹 Bersihkan Email Lama dari Data Publik</h3>
+            <p class="text-[11px] text-slate-300">Versi lama menyimpan email admin &amp; operator di data yang bisa dibaca penonton. Klik sekali untuk menghapusnya.</p>
+            <button type="button" onclick="bersihkanEmailPublik()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Bersihkan Sekarang</button>
+          </div>
+        </div>
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="font-sport text-base font-bold text-white border-b border-slate-800 pb-3">👥 Daftar Wasit / Juri (<span id="total-wasit">0</span>)</h2>
+          <div id="daftar-wasit-admin" class="space-y-2"></div>
+        </div>
+      </section>
+
       <section id="tab-sistem" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
           <h2 class="font-sport text-base font-bold text-emerald-400">📦 Cadangkan Data (Backup JSON)</h2>
@@ -849,6 +896,8 @@
 
     let daftarLomba = [], daftarPeserta = [], daftarMatch = [], daftarSponsor = [], dataKlasemen = {}, manualWinners = {};
     let currentUser = null, sesiAktif = null, rtdbListenersAttached = false, rtdbReady = { config: false, sports: false };
+    // --- Peran dibaca dari database berdasarkan UID akun (bukan dari daftar email publik) ---
+    let peranDb = null, peranSiap = false, daftarOperator = [], operatorListenerAttached = false;
     let tabAktif = "skor", filterStatusSkor = "all", matchAktifId = null, lastRenderedMatchKey = "";
     let timerInterval = null, timerDetik = 600, timerJalan = false;
     let filterJenjangAktif = "", templatePiagamBase64 = "";
@@ -917,32 +966,65 @@
       });
     }
 
-    function tentukanPeranUser(emailLower) {
-      const adminList = parseEmailList(eventConfig.adminEmail);
-      if (adminList.length === 0 || adminList.includes(emailLower)) return { role: "admin", email: emailLower };
-      const sumberLomba = daftarLomba.length > 0 ? daftarLomba : (typeof MASTER_CABOR !== "undefined" ? MASTER_CABOR : []);
-      const caborMilik = sumberLomba.filter(c => parseEmailList(c.operatorEmail).includes(emailLower));
-      if (caborMilik.length > 0) {
-        return { role: "operator", email: emailLower, caborIds: caborMilik.map(c => c.id), caborId: caborMilik[0].id, nama: caborMilik.map(c => c.nama).join(" & "), ikon: caborMilik[0].ikon };
-      }
-      return null;
+    // Membaca peran akun yang login dari database: admins/{uid} atau operators/{uid}
+    async function muatPeranDariDb(user) {
+      const bacaAman = (ref) => ref.get().then(x => x.val()).catch(() => null);
+      const [adm, op] = await Promise.all([
+        bacaAman(db.ref(`admins/${user.uid}`)),
+        bacaAman(db.ref(`operators/${user.uid}`))
+      ]);
+      if (adm === true) peranDb = { role: "admin" };
+      else if (op && typeof op === "object") peranDb = { role: "operator", caborIds: Object.keys(op.caborIds || {}) };
+      else peranDb = null;
+      peranSiap = true;
+    }
+
+    function tentukanPeranUser() {
+      if (!peranDb || !currentUser) return null;
+      const emailLower = String(currentUser.email || "").trim().toLowerCase();
+      if (peranDb.role === "admin") return { role: "admin", email: emailLower, uid: currentUser.uid };
+      const ids = peranDb.caborIds || [];
+      if (ids.length === 0) return null;
+      const milik = daftarLomba.filter(c => ids.includes(c.id));
+      return {
+        role: "operator", email: emailLower, uid: currentUser.uid, caborIds: ids, caborId: ids[0],
+        nama: milik.length ? milik.map(c => c.nama).join(" & ") : ids.join(" & "),
+        ikon: milik[0]?.ikon || "🏅"
+      };
     }
 
     function evaluasiSesiAuth() {
       if (!currentUser) { tampilkanLayar("login-screen"); return; }
-      if (!rtdbReady.config || !rtdbReady.sports) { tampilkanLayar("auth-loading-screen"); return; }
-      const emailLower = String(currentUser.email || "").trim().toLowerCase();
-      const peran = tentukanPeranUser(emailLower);
+      if (!rtdbReady.config || !rtdbReady.sports || !peranSiap) { tampilkanLayar("auth-loading-screen"); return; }
+      const peran = tentukanPeranUser();
       if (!peran) {
         sesiAktif = null;
         document.getElementById("unauth-email").textContent = currentUser.email || "-";
+        document.getElementById("unauth-uid").textContent = currentUser.uid || "-";
         tampilkanLayar("unauthorized-screen");
         return;
       }
       const roleBerubah = !sesiAktif || sesiAktif.role !== peran.role || JSON.stringify(sesiAktif.caborIds || []) !== JSON.stringify(peran.caborIds || []);
       sesiAktif = peran;
-      if (!eventConfig.adminEmail && peran.role === "admin") { eventConfig.adminEmail = emailLower; isiFormIdentitas(); }
       tampilkanPanelSesuaiRole(roleBerubah);
+    }
+
+    // Pemeriksaan hak akses di UI (pengaman sebenarnya tetap Firebase Rules)
+    function cekAdmin() {
+      if (!cekDb()) return false;
+      if (sesiAktif?.role !== "admin") { tampilNotif("Fitur ini hanya untuk Admin Utama.", "err"); return false; }
+      return true;
+    }
+
+    function bisaUbahMatch(m, opsi = {}) {
+      if (!m) return false;
+      if (sesiAktif?.role === "operator" && !(sesiAktif.caborIds || []).includes(m.caborId)) {
+        tampilNotif("Anda tidak punya akses ke lomba ini.", "err"); return false;
+      }
+      if (!opsi.izinSelesai && m.status === "finished") {
+        tampilNotif("Laga sudah SELESAI (terkunci). Klik 'Buka Kembali' dulu bila ingin koreksi.", "err"); return false;
+      }
+      return true;
     }
 
     function tampilkanPanelSesuaiRole(resetTab = true) {
@@ -953,6 +1035,7 @@
         document.getElementById("badge-role").textContent = "ADMIN UTAMA";
         document.getElementById("header-role-desc").textContent = "Kontrol penuh event";
         document.getElementById("admin-nav").classList.remove("hidden");
+        muatListenerOperator();
         if (resetTab) bukaTab(tabAktif || "skor");
       } else {
         document.getElementById("badge-role").textContent = "OPERATOR CABOR";
@@ -966,6 +1049,7 @@
     }
 
     async function logout() {
+      hentikanListenerOperator(); peranDb = null; peranSiap = false;
       hentikanTimerLokal(); sesiAktif = null; matchAktifId = null; lastRenderedMatchKey = "";
       document.getElementById("input-password-login").value = "";
       if (auth) await auth.signOut();
@@ -973,6 +1057,7 @@
     }
 
     function bukaTab(namaTab) {
+      if (sesiAktif?.role === "operator" && namaTab !== "skor") namaTab = "skor";
       tabAktif = namaTab;
       document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
       document.getElementById(`tab-${namaTab}`)?.classList.remove("hidden");
@@ -981,6 +1066,7 @@
         btn.className = `admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${aktif ? "bg-cyan-500 text-slate-950 border-cyan-400" : "bg-slate-900 text-slate-300 border-slate-700"}`;
       });
       if (namaTab === "rekap") renderRekapJuara();
+      if (namaTab === "wasit") renderTabWasit();
       if (namaTab === "identitas") buatQRCodeLive();
       if (namaTab === "jadwal") { renderVisualBagan(); periksaBentrokLintasCabor(); }
     }
@@ -1396,7 +1482,7 @@
       if (!cekDb()) return;
       const m = daftarMatch.find(x => x.id === matchId);
       const cabor = daftarLomba.find(c => c.id === m?.caborId) || {};
-      if (!m) return;
+      if (!bisaUbahMatch(m)) return;
       const { target, cap, games } = getGamesArray(m, cabor);
       const g = games[gameIdx];
       if (!g || g.winner) return tampilNotif("Game sudah dikunci. Klik 'Buka Game' jika ingin mengubah.", "err");
@@ -1420,7 +1506,7 @@
       if (!cekDb()) return;
       const m = daftarMatch.find(x => x.id === matchId);
       const cabor = daftarLomba.find(c => c.id === m?.caborId) || {};
-      if (!m) return;
+      if (!bisaUbahMatch(m)) return;
       const { target, cap, games } = getGamesArray(m, cabor);
       const g = games[gameIdx];
       const pA = Number(g.poinA || 0), pB = Number(g.poinB || 0);
@@ -1442,7 +1528,7 @@
       if (!cekDb()) return;
       const m = daftarMatch.find(x => x.id === matchId);
       const cabor = daftarLomba.find(c => c.id === m?.caborId) || {};
-      if (!m) return;
+      if (!bisaUbahMatch(m)) return;
       const { games } = getGamesArray(m, cabor);
       games[gameIdx].winner = "";
       const rekap = ringkasSetGame(games);
@@ -1473,7 +1559,7 @@
 
     async function ubahSkor1v1(matchId, sisi, delta) {
       if (!cekDb()) return;
-      const m = daftarMatch.find(x => x.id === matchId); if (!m) return;
+      const m = daftarMatch.find(x => x.id === matchId); if (!bisaUbahMatch(m)) return;
       const field = sisi === "A" ? "skorA" : "skorB";
       if (Number(m[field] || 0) + delta < 0) return;
       const updates = { [field]: firebase.database.ServerValue.increment(delta) };
@@ -1491,6 +1577,7 @@
 
     function mulaiTimerMatch() {
       if (!cekDb() || !matchAktifId || timerJalan) return;
+      if (!bisaUbahMatch(daftarMatch.find(x => x.id === matchAktifId))) return;
       timerJalan = true; db.ref(`matches/${matchAktifId}/status`).set("live");
       const targetMs = Date.now() + (timerDetik * 1000);
       timerInterval = setInterval(() => {
@@ -1504,16 +1591,24 @@
 
     function jedaTimerMatch() { hentikanTimerLokal(); sinkronDetailTimer(); }
     function resetTimerMatch() { hentikanTimerLokal(); timerDetik = Math.max(1, Number(document.getElementById("tm-menit-set")?.value || 10)) * 60; const d = document.getElementById("tm-display"); if (d) d.textContent = formatMMSS(timerDetik); sinkronDetailTimer(); }
-    async function setHasilCatur(id, sA, sB) { if (cekDb()) await db.ref(`matches/${id}`).update({ skorA: sA, skorB: sB, status: "live" }); }
+    async function setHasilCatur(id, sA, sB) {
+      if (!cekDb()) return;
+      const m = daftarMatch.find(x => x.id === id); if (!bisaUbahMatch(m)) return;
+      await db.ref(`matches/${id}`).update({ skorA: sA, skorB: sB, status: "live" });
+    }
 
     async function ubahSkorKuis(id, idx, isMulti, delta) {
       if (!cekDb()) return;
-      const m = daftarMatch.find(x => x.id === id); if (!m) return;
+      const m = daftarMatch.find(x => x.id === id); if (!bisaUbahMatch(m)) return;
       if (isMulti) {
-        const regu = toArrayWithId(m.regu).map(r => ({ ...r }));
-        if (regu[idx]) { regu[idx].skor = Number(regu[idx].skor || 0) + delta; await db.ref(`matches/${id}`).update({ regu, status: "live" }); }
+        const regu = toArrayWithId(m.regu);
+        if (!regu[idx]) return;
+        if (Number(regu[idx].skor || 0) + delta < 0) return;
+        // increment di server: aman walau dua orang menekan tombol bersamaan
+        await db.ref(`matches/${id}`).update({ [`regu/${idx}/skor`]: firebase.database.ServerValue.increment(delta), status: "live" });
       } else {
         const f = idx === 0 ? "skorA" : "skorB";
+        if (Number(m[f] || 0) + delta < 0) return;
         await db.ref(`matches/${id}`).update({ [f]: firebase.database.ServerValue.increment(delta), status: "live" });
       }
     }
@@ -1553,7 +1648,7 @@
 
     async function eksekusiSelesaikanLaga(id, wId, wName, wo, lId = "", lName = "") {
       if (!cekDb()) return;
-      const m = daftarMatch.find(x => x.id === id); if (!m) return;
+      const m = daftarMatch.find(x => x.id === id); if (!bisaUbahMatch(m)) return;
       const u = { [`matches/${id}/status`]: "finished", [`matches/${id}/pemenang`]: wName, [`matches/${id}/pemenangId`]: wId, [`matches/${id}/loserId`]: lId, [`matches/${id}/loserNama`]: lName, [`matches/${id}/isWO`]: Boolean(wo) };
       if (m.nextMatchId && m.nextSlot) { u[`matches/${m.nextMatchId}/tim${m.nextSlot}Id`] = wId; u[`matches/${m.nextMatchId}/tim${m.nextSlot}`] = wName; }
       if (m.loserNextMatchId && m.loserNextSlot && lName) { u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}Id`] = lId; u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}`] = lName; }
@@ -1563,7 +1658,24 @@
     }
 
     async function bukaKembaliLaga(id) {
-      if (cekDb() && confirm("Buka kembali?")) { await db.ref(`matches/${id}`).update({ status: "live", isWO: false }); await hitungUlangKlasemenDariMatches(); }
+      if (!cekDb()) return;
+      const m = daftarMatch.find(x => x.id === id);
+      if (!bisaUbahMatch(m, { izinSelesai: true })) return;
+      const sudahJalan = (nid) => { const n = daftarMatch.find(x => x.id === nid); return n && (n.status === "live" || n.status === "finished"); };
+      if ((m.nextMatchId && sudahJalan(m.nextMatchId)) || (m.loserNextMatchId && sudahJalan(m.loserNextMatchId))) {
+        return tampilNotif("Tidak bisa dibuka kembali: laga berikutnya sudah dimulai/selesai. Koreksi laga berikutnya lebih dulu.", "err");
+      }
+      if (!confirm("Buka kembali laga ini? Tim yang sudah lolos ke babak berikutnya akan dikosongkan.")) return;
+      const u = {
+        [`matches/${id}/status`]: "live", [`matches/${id}/isWO`]: false,
+        [`matches/${id}/pemenang`]: "", [`matches/${id}/pemenangId`]: "",
+        [`matches/${id}/loserId`]: "", [`matches/${id}/loserNama`]: ""
+      };
+      if (m.nextMatchId && m.nextSlot) { u[`matches/${m.nextMatchId}/tim${m.nextSlot}Id`] = ""; u[`matches/${m.nextMatchId}/tim${m.nextSlot}`] = ""; }
+      if (m.loserNextMatchId && m.loserNextSlot) { u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}Id`] = ""; u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}`] = ""; }
+      await db.ref("/").update(u);
+      await hitungUlangKlasemenDariMatches();
+      tampilNotif("Laga dibuka kembali.");
     }
 
     async function hitungUlangKlasemenDariMatches() {
@@ -1579,7 +1691,7 @@
         if (m.mode === "multi" || regu.length > 0) {
           const u = [...regu].sort((a, b) => Number(b.skor || 0) - Number(a.skor || 0));
           add(m.pemenangId || u[0]?.id, isF ? 30 : 10, 1);
-          if (u[1]?.id && u[1].skor > 0) add(u[1].id, isF ? 15 : 5, 0);
+          if (u[1]?.id && Number(u[1].skor || 0) > 0) add(u[1].id, isF ? 15 : 5, 0);
         } else {
           if (m.pemenangId) add(m.pemenangId, isF ? 30 : (isJ3 ? 20 : 10), 1);
           if (isF && m.loserId) add(m.loserId, 15, 0);
@@ -1604,7 +1716,7 @@
       document.getElementById("cfg-subjudul").value = eventConfig.subjudul || "";
       document.getElementById("cfg-running").value = eventConfig.runningText || "";
       document.getElementById("cfg-warna").value = eventConfig.warnaAksen || "cyan";
-      document.getElementById("cfg-admin-email").value = eventConfig.adminEmail || currentUser?.email || "";
+      document.getElementById("cfg-admin-email").value = currentUser?.email || "";
       document.getElementById("cfg-logo-url").value = eventConfig.logoUrl || "";
       document.getElementById("cfg-kredit").value = eventConfig.kredit || "";
       if (eventConfig.timezone) document.getElementById("cfg-timezone").value = eventConfig.timezone;
@@ -1648,7 +1760,7 @@
       await db.ref("eventConfig").update({
         namaEvent: document.getElementById("cfg-nama").value.trim(), subjudul: document.getElementById("cfg-subjudul").value.trim(),
         runningText: document.getElementById("cfg-running").value.trim(), warnaAksen: document.getElementById("cfg-warna").value,
-        adminEmail: document.getElementById("cfg-admin-email").value.trim().toLowerCase(), logoUrl: document.getElementById("cfg-logo-url").value.trim(),
+        logoUrl: document.getElementById("cfg-logo-url").value.trim(),
         kredit: document.getElementById("cfg-kredit").value.trim(), timezone: document.getElementById("cfg-timezone").value,
         waktuMulai: document.getElementById("cfg-mulai").value,
         tampilKlasemen: document.getElementById("cfg-tampil-klasemen").checked,
@@ -1670,13 +1782,17 @@
     }
 
     function restoreDatabaseJSON(event) {
-      const file = event.target.files[0]; if (!file || !cekDb()) return;
-      if (!confirm("⚠️ PERINGATAN: Seluruh data saat ini akan ditimpa dengan isi file backup. Lanjutkan?")) { event.target.value = ""; return; }
+      const file = event.target.files[0]; if (!file || !cekAdmin()) return;
+      if (!confirm("⚠️ PERINGATAN: Data event akan ditimpa dengan isi file backup (daftar akun admin & wasit tidak berubah). Lanjutkan?")) { event.target.value = ""; return; }
       const reader = new FileReader();
       reader.onload = e => {
         try {
           const data = JSON.parse(e.target.result);
-          db.ref().set(data).then(() => { tampilNotif("Database berhasil dipulihkan! Memuat ulang..."); setTimeout(() => location.reload(), 1000); });
+          const kunci = ["eventConfig", "sports", "participants", "matches", "standings", "sponsors", "manualWinners", "auditLogs"];
+          const pembaruan = {}; kunci.forEach(k => { pembaruan[k] = data[k] ?? null; });   // admins & operators sengaja tidak disentuh
+          db.ref().update(pembaruan)
+            .then(() => { tampilNotif("Database berhasil dipulihkan! Memuat ulang..."); setTimeout(() => location.reload(), 1000); })
+            .catch(err => tampilNotif("Gagal memulihkan: " + err.message, "err"));
         } catch (err) { tampilNotif("File JSON tidak valid: " + err.message, "err"); }
         event.target.value = "";
       };
@@ -1686,7 +1802,7 @@
     async function muatTemplateKeFirebase() {
       if (!cekDb() || typeof MASTER_CABOR === "undefined" || !confirm("Muat template?")) return;
       const s = {}, p = {};
-      MASTER_CABOR.forEach((c, i) => { s[c.id] = { id: c.id, nama: c.nama, ikon: c.ikon, kategori: c.kategori, mesin: c.mesin, sistem: c.mesin === "quiz" ? "multi" : "knockout", operatorEmail: "", urutan: i + 1, targetPoin: c.mesin === "rally-set" ? 21 : 0, batasDeuce: 0 }; });
+      MASTER_CABOR.forEach((c, i) => { s[c.id] = { id: c.id, nama: c.nama, ikon: c.ikon, kategori: c.kategori, mesin: c.mesin, sistem: c.mesin === "quiz" ? "multi" : "knockout", urutan: i + 1, targetPoin: c.mesin === "rally-set" ? 21 : 0, batasDeuce: 0 }; });
       if (typeof MASTER_TIM !== "undefined") MASTER_TIM.forEach(t => { p[t.id] = { id: t.id, nama: t.nama, kelompok: t.jenjang ? `Kelas ${t.jenjang}` : "", caborIds: [] }; });
       await db.ref("sports").update(s); await db.ref("participants").update(p);
       tampilNotif("Template dimuat!");
@@ -1719,7 +1835,7 @@
       const id = document.getElementById("lomba-edit-id").value.trim() || buatSlugId(document.getElementById("lomba-nama").value);
       await db.ref(`sports/${id}`).set({
         id, nama: document.getElementById("lomba-nama").value.trim(), ikon: document.getElementById("lomba-ikon").value.trim() || "🏅",
-        mesin, sistem: document.getElementById("lomba-sistem").value, operatorEmail: document.getElementById("lomba-operator-email").value.trim().toLowerCase(),
+        mesin, sistem: document.getElementById("lomba-sistem").value,
         kategori: document.getElementById("lomba-kategori").value.trim() || "Umum", urutan: Number(document.getElementById("lomba-urutan").value || 1),
         targetPoin: mesin === "rally-set" ? Number(document.getElementById("lomba-target-poin")?.value || 21) : 0,
         batasDeuce: mesin === "rally-set" ? Number(document.getElementById("lomba-batas-deuce")?.value || 0) : 0
@@ -1735,7 +1851,7 @@
         <div class="flex justify-between items-center bg-slate-950/80 border border-slate-800 rounded-xl p-3">
           <div>
             <div class="font-semibold text-sm">${esc(c.ikon)} ${esc(c.nama)} <span class="text-[11px] text-amber-300">${c.mesin === "rally-set" ? `• Game ${c.targetPoin || 21}` : ""}</span></div>
-            <div class="text-[11px] text-slate-400">Operator: ${esc(c.operatorEmail || "Admin")}</div>
+            <div class="text-[11px] text-slate-400">Wasit: ${esc(namaWasitUntukCabor(c.id))}</div>
           </div>
           <div class="flex gap-1.5">
             <button type="button" onclick="editLomba('${escJs(c.id)}')" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-cyan-300">Edit</button>
@@ -2325,18 +2441,178 @@
 
     // --- BACKUP & RESET ---
     async function eksporBackupJSON() {
-      if (!cekDb()) return;
+      if (!cekAdmin()) return;
       const s = await db.ref("/").get(), a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(s.val() || {}, null, 2)], { type: "application/json" }));
+      const { admins, operators, ...dataBackup } = s.val() || {};   // daftar akun tidak ikut dibackup
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(dataBackup, null, 2)], { type: "application/json" }));
       a.download = `backup-arena57-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
     }
 
-    async function resetNodeFirebase(n, l) { if (cekDb() && confirm(`Reset ${l}?`)) await db.ref(n).remove(); }
+    async function resetNodeFirebase(n, l) { if (cekAdmin() && confirm(`Reset ${l}?`)) await db.ref(n).remove(); }
     async function resetSemuaEvent() {
-      if (cekDb() && confirm("Hapus SEMUA data?")) {
+      if (cekAdmin() && confirm("Hapus SEMUA data?")) {
         await db.ref("matches").remove(); await db.ref("standings").remove(); await db.ref("participants").remove(); await db.ref("sports").remove();
       }
+    }
+
+    // ================= AKUN WASIT / JURI (khusus Admin Utama) =================
+    function muatListenerOperator() {
+      if (operatorListenerAttached || typeof db === "undefined" || !db) return;
+      operatorListenerAttached = true;
+      db.ref("operators").on("value", snap => {
+        daftarOperator = Object.entries(snap.val() || {}).map(([uid, v]) => ({ uid, ...v, caborIdList: Object.keys(v.caborIds || {}) }));
+        renderDaftarLomba();
+        if (tabAktif === "wasit") renderTabWasit();
+      }, err => { console.error(err); tampilNotif("Gagal membaca daftar wasit. Periksa Rules Firebase.", "err"); });
+    }
+
+    function hentikanListenerOperator() {
+      if (operatorListenerAttached && typeof db !== "undefined" && db) db.ref("operators").off("value");
+      operatorListenerAttached = false; daftarOperator = [];
+    }
+
+    function namaWasitUntukCabor(caborId) {
+      const n = daftarOperator.filter(o => o.caborIdList.includes(caborId)).map(o => o.nama || o.email);
+      return n.length ? n.join(", ") : "Belum ada";
+    }
+
+    function pesanErrorAuth(err) {
+      const peta = {
+        "auth/email-already-in-use": "Email ini sudah punya akun Firebase. Pakai email lain, atau hapus akun lamanya di Firebase Console → Authentication.",
+        "auth/invalid-email": "Format email tidak valid.",
+        "auth/weak-password": "Password terlalu lemah (minimal 6 karakter).",
+        "auth/operation-not-allowed": "Login Email/Password belum diaktifkan di Firebase Authentication.",
+        "auth/network-request-failed": "Koneksi internet bermasalah."
+      };
+      return peta[err?.code] || err?.message || "Terjadi kesalahan.";
+    }
+
+    function renderTabWasit() {
+      const box = document.getElementById("wasit-cabor-list"); if (!box) return;
+      const dipilih = new Set([...document.querySelectorAll(".wasit-cabor-cb:checked")].map(x => x.value));
+      box.innerHTML = daftarLomba.length === 0
+        ? `<p class="text-xs text-slate-500">Belum ada cabang lomba. Buat dulu di tab Cabang Lomba.</p>`
+        : daftarLomba.map(c => `<label class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs"><input type="checkbox" class="wasit-cabor-cb accent-cyan-400" value="${esc(c.id)}" ${dipilih.has(c.id) ? "checked" : ""} /><span>${esc(c.ikon || "🏅")} ${esc(c.nama)}</span></label>`).join("");
+
+      document.getElementById("total-wasit").textContent = daftarOperator.length;
+      document.getElementById("daftar-wasit-admin").innerHTML = daftarOperator.length === 0
+        ? `<p class="text-xs text-slate-500 text-center py-8">Belum ada akun wasit.</p>`
+        : daftarOperator.map(o => {
+            const namaCabor = o.caborIdList.map(id => daftarLomba.find(c => c.id === id)?.nama || id).join(", ") || "-";
+            return `<div class="flex justify-between items-center gap-3 bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+              <div class="min-w-0">
+                <div class="font-semibold text-sm truncate">${esc(o.nama || o.email)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${esc(o.email)}</div>
+                <div class="text-[11px] text-cyan-300">${esc(namaCabor)}</div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 shrink-0 justify-end">
+                <button type="button" onclick="editWasit('${escJs(o.uid)}')" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-cyan-300">Ubah</button>
+                <button type="button" onclick="resetPasswordWasit('${escJs(o.email)}')" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-amber-300">Reset PW</button>
+                <button type="button" onclick="cabutAksesWasit('${escJs(o.uid)}')" class="px-2.5 py-1 rounded bg-rose-500/15 text-xs text-rose-300">Cabut</button>
+              </div>
+            </div>`;
+          }).join("");
+    }
+
+    function buatPasswordAcak() {
+      const huruf = "abcdefghjkmnpqrstuvwxyz23456789", acak = new Uint32Array(8);
+      crypto.getRandomValues(acak);
+      document.getElementById("wasit-password").value = [...acak].map(n => huruf[n % huruf.length]).join("");
+    }
+
+    function resetFormWasit() {
+      ["wasit-edit-uid", "wasit-nama", "wasit-email", "wasit-password"].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById("wasit-email").readOnly = false;
+      document.getElementById("wasit-pw-wrap").classList.remove("hidden");
+      document.getElementById("judul-form-wasit").textContent = "➕ Buat Akun Wasit / Juri";
+      document.getElementById("btn-simpan-wasit").textContent = "➕ BUAT AKUN";
+      document.getElementById("btn-batal-wasit").classList.add("hidden");
+      document.querySelectorAll(".wasit-cabor-cb").forEach(cb => { cb.checked = false; });
+    }
+
+    function editWasit(uid) {
+      const o = daftarOperator.find(x => x.uid === uid); if (!o) return;
+      document.getElementById("wasit-hasil").classList.add("hidden");
+      document.getElementById("wasit-edit-uid").value = uid;
+      document.getElementById("wasit-nama").value = o.nama || "";
+      document.getElementById("wasit-email").value = o.email || ""; document.getElementById("wasit-email").readOnly = true;
+      document.getElementById("wasit-pw-wrap").classList.add("hidden");
+      document.getElementById("judul-form-wasit").textContent = "✏️ Ubah Wasit / Juri";
+      document.getElementById("btn-simpan-wasit").textContent = "💾 SIMPAN PERUBAHAN";
+      document.getElementById("btn-batal-wasit").classList.remove("hidden");
+      document.querySelectorAll(".wasit-cabor-cb").forEach(cb => { cb.checked = o.caborIdList.includes(cb.value); });
+      document.getElementById("wasit-nama").focus();
+    }
+
+    async function simpanWasit(e) {
+      e.preventDefault();
+      if (!cekAdmin()) return;
+      const uidEdit = document.getElementById("wasit-edit-uid").value;
+      const nama = document.getElementById("wasit-nama").value.trim();
+      const email = document.getElementById("wasit-email").value.trim().toLowerCase();
+      const pw = document.getElementById("wasit-password").value;
+      const caborIds = [...document.querySelectorAll(".wasit-cabor-cb:checked")].map(x => x.value);
+      if (caborIds.length === 0) return tampilNotif("Pilih minimal satu cabang lomba.", "err");
+      const peta = {}; caborIds.forEach(id => { peta[id] = true; });
+
+      const btn = document.getElementById("btn-simpan-wasit"); btn.disabled = true;
+      try {
+        if (uidEdit) {
+          await db.ref(`operators/${uidEdit}`).update({ nama, caborIds: peta });
+          resetFormWasit(); tampilNotif("Perubahan disimpan."); return;
+        }
+        if (!email) return tampilNotif("Email wajib diisi.", "err");
+        if (pw.length < 6) return tampilNotif("Password minimal 6 karakter.", "err");
+        if (daftarOperator.some(o => o.email === email)) return tampilNotif("Email ini sudah terdaftar sebagai wasit.", "err");
+
+        // Aplikasi Firebase kedua khusus untuk membuat akun, supaya sesi Admin tidak ikut berganti.
+        const app2 = firebase.apps.find(a => a.name === "pembuat") || firebase.initializeApp(ArenaFirebase.config, "pembuat");
+        const auth2 = app2.auth();
+        let uid;
+        try { uid = (await auth2.createUserWithEmailAndPassword(email, pw)).user.uid; }
+        finally { await auth2.signOut().catch(() => {}); }
+
+        try {
+          await db.ref(`operators/${uid}`).set({ nama, email, caborIds: peta, dibuatOleh: currentUser.email, dibuatPada: Date.now() });
+        } catch (err) {
+          return tampilNotif("Akun dibuat, tetapi gagal dicatat sebagai wasit (cek Rules Firebase): " + err.message, "err");
+        }
+        resetFormWasit();
+        document.getElementById("wasit-hasil-teks").textContent = `LOGIN WASIT ${eventConfig.namaEvent || "ARENA57"}\nAlamat   : ${location.origin}/wasit\nEmail    : ${email}\nPassword : ${pw}`;
+        document.getElementById("wasit-hasil").classList.remove("hidden");
+        tampilNotif(`Akun wasit ${email} berhasil dibuat.`);
+      } catch (err) {
+        tampilNotif(pesanErrorAuth(err), "err");
+      } finally { btn.disabled = false; }
+    }
+
+    function salinKredensial() {
+      const t = document.getElementById("wasit-hasil-teks").textContent;
+      (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => tampilNotif("Disalin!")).catch(() => tampilNotif("Gagal menyalin, silakan salin manual.", "err"));
+    }
+
+    async function cabutAksesWasit(uid) {
+      if (!cekAdmin()) return;
+      const o = daftarOperator.find(x => x.uid === uid); if (!o) return;
+      if (!confirm(`Cabut akses ${o.nama || o.email}?\n\nAkun login-nya tetap ada tetapi tidak bisa mengubah skor lagi. Untuk menghapus akunnya sepenuhnya, gunakan Firebase Console → Authentication.`)) return;
+      await db.ref(`operators/${uid}`).remove();
+      tampilNotif("Akses wasit dicabut.");
+    }
+
+    async function resetPasswordWasit(email) {
+      if (!auth) return;
+      try { await auth.sendPasswordResetEmail(email); tampilNotif(`Link reset password dikirim ke ${email}.`); }
+      catch (err) { tampilNotif(pesanErrorAuth(err), "err"); }
+    }
+
+    async function bersihkanEmailPublik() {
+      if (!cekAdmin()) return;
+      if (!confirm("Hapus field email admin/operator lama dari data publik?")) return;
+      const u = { "eventConfig/adminEmail": null };
+      daftarLomba.forEach(c => { u[`sports/${c.id}/operatorEmail`] = null; });
+      await db.ref().update(u);
+      tampilNotif("Data publik sudah dibersihkan.");
     }
 
     function muatListenerRTDB() {
@@ -2391,10 +2667,12 @@
       document.getElementById("peringatan-db-login").classList.remove("hidden");
     } else {
       muatListenerRTDB(); tampilkanLayar("auth-loading-screen");
-      auth.onAuthStateChanged(u => {
-        currentUser = u || null;
-        if (!u) { sesiAktif = null; tampilkanLayar("login-screen"); }
-        else evaluasiSesiAuth();
+      auth.onAuthStateChanged(async u => {
+        currentUser = u || null; peranDb = null; peranSiap = false;
+        if (!u) { sesiAktif = null; hentikanListenerOperator(); tampilkanLayar("login-screen"); return; }
+        tampilkanLayar("auth-loading-screen");
+        await muatPeranDariDb(u);
+        evaluasiSesiAuth();
       });
     }
 

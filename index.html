@@ -213,17 +213,61 @@
       <div id="live-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- SECTION KLASEMEN PESERTA DINAMIS -->
+    <!-- SECTION NOTIFIKASI LOLOS BABAK SELANJUTNYA / KLASEMEN DINAMIS -->
     <section id="section-klasemen" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="font-sport text-lg sm:text-xl font-bold text-amber-400">🏆 KLASEMEN SEMENTARA</h2>
-          <p id="subjudul-klasemen" class="text-xs text-slate-400">Peringkat peserta otomatis berdasarkan hasil pertandingan</p>
+      <!-- TAMPILAN SEBELUM BABAK SEMIFINAL & FINAL -->
+      <div id="notifikasi-lolos-container" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-soft text-accent border border-accent mb-1">
+              📢 INFORMASI BABAK GUGUR / PENYISIHAN
+            </span>
+            <h2 class="font-sport text-lg sm:text-xl font-bold text-white">
+              🎟️ NOTIFIKASI LOLOS BABAK SELANJUTNYA
+            </h2>
+            <p class="text-xs text-slate-400">
+              Klasemen resmi akan tampil otomatis setelah lomba memasuki babak <strong class="text-amber-300">Semifinal</strong> dan <strong class="text-amber-300">Final</strong>.
+            </p>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-800">
+            Menunggu Babak Semifinal / Final
+          </span>
         </div>
-        <div id="kelompok-filters" class="hide-on-ifp flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800"></div>
+
+        <div id="daftar-lolos-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
-      <div id="klasemen-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+      <!-- TAMPILAN KLASEMEN SAAT SUDAH ADA LOMBA DI BABAK SEMIFINAL / FINAL -->
+      <div id="klasemen-utama-container" class="hidden">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="font-sport text-lg sm:text-xl font-bold text-amber-400">🏆 KLASEMEN SEMENTARA</h2>
+              <span id="badge-status-semifinal" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Babak Semifinal &amp; Final Aktif
+              </span>
+            </div>
+            <p id="subjudul-klasemen" class="text-xs text-slate-400 mt-0.5">Peringkat peserta otomatis berdasarkan hasil pertandingan</p>
+          </div>
+
+          <div class="hide-on-ifp flex flex-wrap items-center gap-2">
+            <!-- FILTER KHUSUS BABAK SEMIFINAL & FINAL VS SEMUA -->
+            <div id="klasemen-babak-filters" class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button type="button" onclick="setFilterKlasemenBabak('semifinal')" id="btn-klasemen-semifinal" class="px-3 py-1 rounded-lg text-xs font-semibold transition">
+                🏅 Semifinal &amp; Final
+              </button>
+              <button type="button" onclick="setFilterKlasemenBabak('all')" id="btn-klasemen-all" class="px-3 py-1 rounded-lg text-xs font-semibold transition">
+                📋 Semua Peserta
+              </button>
+            </div>
+
+            <!-- FILTER KELOMPOK -->
+            <div id="kelompok-filters" class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800"></div>
+          </div>
+        </div>
+
+        <div id="klasemen-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+      </div>
     </section>
 
     <!-- SECTION SPONSOR (KHUSUS AUTO-SLIDE IFP) -->
@@ -275,6 +319,7 @@
     let caborAktif = "all";
     let tabJadwal = "live";
     let filterKelompok = "all";
+    let filterKlasemenBabak = "semifinal"; // 'semifinal' | 'all'
     let lacakPesertaId = "";
     let kataKunci = "";
     let sumberDariTemplate = { sports: false, participants: false };
@@ -316,6 +361,64 @@
       return { label: label || "WIB", iana: iana || "Asia/Jakarta" };
     }
 
+    // --- DETEKSI BABAK SEMIFINAL & FINAL ---
+    function isBabakSemifinalAtauFinal(babak) {
+      const b = String(babak || "").toLowerCase().trim();
+      if (!b) return false;
+      if (b.includes("perempat") || b.includes("quarter")) return false;
+      return b.includes("semifinal") || b.includes("semi final") || b.includes("semi-final") ||
+             b.includes("final") || b.includes("grand final");
+    }
+
+    function getLombaMasukSemifinalOrFinal() {
+      const caborSet = new Set();
+      daftarMatch.forEach(m => {
+        if (isBabakSemifinalAtauFinal(m.babak) && m.caborId) {
+          caborSet.add(m.caborId);
+        }
+      });
+      return caborSet;
+    }
+
+    function sudahMasukSemifinalAtauFinal() {
+      return getLombaMasukSemifinalOrFinal().size > 0;
+    }
+
+    function getPesertaSemifinalAtauFinalSet() {
+      const pesertaSet = new Set();
+      const mapNamaKeId = new Map();
+      daftarPeserta.forEach(p => {
+        if (p.nama) mapNamaKeId.set(String(p.nama).toLowerCase().trim(), p.id);
+      });
+
+      daftarMatch.forEach(m => {
+        if (caborAktif !== "all" && m.caborId !== caborAktif) return;
+        if (!isBabakSemifinalAtauFinal(m.babak)) return;
+
+        if (m.timAId) pesertaSet.add(m.timAId);
+        if (m.timBId) pesertaSet.add(m.timBId);
+
+        if (m.timA) {
+          const idA = mapNamaKeId.get(String(m.timA).toLowerCase().trim());
+          if (idA) pesertaSet.add(idA);
+        }
+        if (m.timB) {
+          const idB = mapNamaKeId.get(String(m.timB).toLowerCase().trim());
+          if (idB) pesertaSet.add(idB);
+        }
+
+        toArrayWithId(m.regu).forEach(r => {
+          if (r.id) pesertaSet.add(r.id);
+          if (r.nama) {
+            const idR = mapNamaKeId.get(String(r.nama).toLowerCase().trim());
+            if (idR) pesertaSet.add(idR);
+          }
+        });
+      });
+
+      return pesertaSet;
+    }
+
     function perbaruiJamDanCountdown() {
       const { label, iana } = getLabelZonaWaktu();
       let jamStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
@@ -347,8 +450,24 @@
     setInterval(perbaruiJamDanCountdown, 1000);
 
     // --- MODE LAYAR IFP & AUTO-SLIDE ---
+    function getUrutanSlideIFP() {
+      const urutan = ["live"];
+      if (sudahMasukSemifinalAtauFinal()) {
+        urutan.push("klasemen");
+      }
+      if (daftarSponsorPublik.length > 0) {
+        urutan.push("sponsor");
+      }
+      return urutan;
+    }
+
     function tampilkanSlideIFP(target) {
+      const urutanValid = getUrutanSlideIFP();
+      if (!urutanValid.includes(target)) {
+        target = urutanValid[0] || "live";
+      }
       ifpSlideAktif = target;
+
       const secLive = document.getElementById("section-live");
       const secKlasemen = document.getElementById("section-klasemen");
       const secSponsor = document.getElementById("section-sponsor");
@@ -376,15 +495,17 @@
       if (btnPause) btnPause.textContent = "⏸ Jeda";
 
       tampilkanSlideIFP("live");
-      document.getElementById("ifp-slide-timer").textContent = ifpSisaDetik;
+      const timerInit = document.getElementById("ifp-slide-timer");
+      if (timerInit) timerInit.textContent = ifpSisaDetik;
 
       ifpCountdownInterval = setInterval(() => {
         if (ifpPaused) return;
         ifpSisaDetik--;
         if (ifpSisaDetik <= 0) {
           ifpSisaDetik = DURASI_SLIDE_DETIK;
-          const urutan = daftarSponsorPublik.length > 0 ? ["live", "klasemen", "sponsor"] : ["live", "klasemen"];
-          const idxBerikut = (urutan.indexOf(ifpSlideAktif) + 1) % urutan.length;
+          const urutan = getUrutanSlideIFP();
+          const idxSaatIni = urutan.indexOf(ifpSlideAktif);
+          const idxBerikut = idxSaatIni === -1 ? 0 : (idxSaatIni + 1) % urutan.length;
           tampilkanSlideIFP(urutan[idxBerikut]);
         }
         const timerEl = document.getElementById("ifp-slide-timer");
@@ -507,6 +628,7 @@
       document.getElementById("info-cabor-aktif").textContent = cabor ? `${cabor.ikon || "🏅"} ${cabor.nama}` : "Semua Lomba";
       renderTabsLomba();
       renderMatches();
+      renderKlasemenAtauNotifikasi();
     }
 
     function renderDropdownPeserta() {
@@ -546,6 +668,7 @@
       perbaruiBannerFilter();
       renderTabsLomba();
       renderMatches();
+      renderKlasemenAtauNotifikasi();
     }
 
     function perbaruiBannerFilter() {
@@ -696,6 +819,22 @@
       }).join("");
     }
 
+    function renderFilterKlasemenBabak() {
+      const btnSemi = document.getElementById("btn-klasemen-semifinal");
+      const btnAll = document.getElementById("btn-klasemen-all");
+      if (!btnSemi || !btnAll) return;
+
+      const aktifSemi = filterKlasemenBabak === "semifinal";
+      btnSemi.className = `px-3 py-1 rounded-lg text-xs font-semibold transition ${aktifSemi ? "bg-amber-400 text-slate-950 font-bold" : "text-slate-400 hover:text-white"}`;
+      btnAll.className = `px-3 py-1 rounded-lg text-xs font-semibold transition ${!aktifSemi ? "bg-accent font-bold" : "text-slate-400 hover:text-white"}`;
+    }
+
+    function setFilterKlasemenBabak(mode) {
+      filterKlasemenBabak = mode;
+      renderFilterKlasemenBabak();
+      renderKlasemen();
+    }
+
     function renderFilterKelompok() {
       const container = document.getElementById("kelompok-filters");
       const unik = [...new Set(daftarPeserta.map(p => p.kelompok).filter(Boolean))];
@@ -722,28 +861,165 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function getDaftarPesertaLolos() {
+      const hasilLolos = [];
+      const dilihat = new Set();
+
+      const selesaiMatches = daftarMatch.filter(m => m.status === "finished");
+      selesaiMatches.forEach(m => {
+        const infoCabor = daftarLomba.find(c => c.id === m.caborId) || { nama: m.caborId || "Lomba", ikon: "🏅" };
+        const reguMulti = toArrayWithId(m.regu);
+
+        let namaLolos = "";
+        let idPesertaCocok = "";
+
+        if (m.pemenang) {
+          const pesertaById = daftarPeserta.find(p => p.id === m.pemenang);
+          const pesertaByNama = daftarPeserta.find(p => String(p.nama || "").toLowerCase() === String(m.pemenang).toLowerCase());
+          if (pesertaById) {
+            namaLolos = pesertaById.nama;
+            idPesertaCocok = pesertaById.id;
+          } else if (pesertaByNama) {
+            namaLolos = pesertaByNama.nama;
+            idPesertaCocok = pesertaByNama.id;
+          } else {
+            namaLolos = m.pemenang;
+          }
+        } else if (reguMulti.length > 0) {
+          const terurut = [...reguMulti].sort((a, b) => Number(b.skor || 0) - Number(a.skor || 0));
+          if (terurut[0] && Number(terurut[0].skor || 0) > 0) {
+            namaLolos = terurut[0].nama;
+            idPesertaCocok = terurut[0].id || "";
+          }
+        } else if (Number(m.skorA) !== Number(m.skorB)) {
+          if (Number(m.skorA) > Number(m.skorB)) {
+            namaLolos = m.timA || "";
+            idPesertaCocok = m.timAId || "";
+          } else {
+            namaLolos = m.timB || "";
+            idPesertaCocok = m.timBId || "";
+          }
+        }
+
+        if (namaLolos) {
+          const kunciUnik = `${m.caborId || ""}::${m.babak || ""}::${namaLolos.toLowerCase()}`;
+          if (!dilihat.has(kunciUnik)) {
+            dilihat.add(kunciUnik);
+            hasilLolos.push({
+              id: idPesertaCocok,
+              nama: namaLolos,
+              lomba: `${infoCabor.ikon || "🏅"} ${infoCabor.nama}`,
+              babakSebelumnya: m.babak || "Babak Penyisihan",
+              catatan: m.catatan || "Lolos ke babak berikutnya"
+            });
+          }
+        }
+      });
+
+      return hasilLolos;
+    }
+
+    function renderNotifikasiLolos() {
+      const grid = document.getElementById("daftar-lolos-grid");
+      if (!grid) return;
+
+      const daftarLolos = getDaftarPesertaLolos();
+
+      if (daftarLolos.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-slate-950/75 border border-dashed border-slate-700 rounded-2xl p-6 text-center space-y-1.5">
+            <div class="text-xl">📣</div>
+            <p class="font-sport text-sm sm:text-base font-bold text-slate-200">
+              Belum ada peserta yang tercatat lolos ke babak berikutnya
+            </p>
+            <p class="text-xs text-slate-400 max-w-xl mx-auto">
+              Notifikasi peserta/tim yang lolos babak akan otomatis tampil di sini setelah hasil pertandingan diinput, dan tabel klasemen akan terbuka saat lomba memasuki babak semifinal atau final.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = daftarLolos.map(item => `
+        <div onclick="${item.id ? `lacakDariKlasemen('${escJs(item.id)}')` : ""}"
+             class="${item.id ? "cursor-pointer hover:border-cyan-400/60" : ""} bg-slate-950/85 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-1">
+                ✅ LOLOS BABAK SELANJUTNYA
+              </span>
+              <div class="font-sport text-base font-bold text-white truncate">${esc(item.nama)}</div>
+            </div>
+            <span class="text-lg shrink-0">🎟️</span>
+          </div>
+          <div class="text-xs text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <span class="font-semibold text-accent truncate">${esc(item.lomba)}</span>
+            <span class="truncate text-right">${esc(item.babakSebelumnya)}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
     function renderKlasemen() {
       const grid = document.getElementById("klasemen-grid");
+      const subjudulEl = document.getElementById("subjudul-klasemen");
+      const badgeEl = document.getElementById("badge-status-semifinal");
+      const caborSemifinalSet = getLombaMasukSemifinalOrFinal();
+      const pesertaSemifinalSet = getPesertaSemifinalAtauFinalSet();
+
+      const daftarLombaSemifinal = daftarLomba.filter(c => caborSemifinalSet.has(c.id));
+      if (subjudulEl) {
+        if (filterKlasemenBabak === "semifinal") {
+          subjudulEl.textContent = "Menampilkan khusus peserta yang bertanding di babak Semifinal & Final";
+        } else if (daftarLombaSemifinal.length > 0) {
+          subjudulEl.textContent = `Menampilkan seluruh peserta • Semifinal/Final aktif pada: ${daftarLombaSemifinal.map(c => c.nama).join(", ")}`;
+        } else {
+          subjudulEl.textContent = "Peringkat peserta otomatis berdasarkan hasil pertandingan";
+        }
+      }
+
+      if (badgeEl && daftarLombaSemifinal.length > 0) {
+        badgeEl.textContent = `Semifinal/Final: ${daftarLombaSemifinal.map(c => c.nama).join(" • ")}`;
+      }
+
       if (daftarPeserta.length === 0) {
         grid.innerHTML = `<p class="col-span-full text-xs text-slate-500 text-center py-4">Belum ada data peserta terdaftar.</p>`;
         return;
       }
+
       const daftar = daftarPeserta
         .map(t => ({
           ...t,
           poin: Number(dataKlasemen[t.id]?.poin || 0),
-          menang: Number(dataKlasemen[t.id]?.menang || 0)
+          menang: Number(dataKlasemen[t.id]?.menang || 0),
+          isSemifinalFinal: pesertaSemifinalSet.has(t.id)
         }))
         .filter(t => filterKelompok === "all" || String(t.kelompok) === String(filterKelompok))
+        .filter(t => filterKlasemenBabak === "all" || t.isSemifinalFinal)
         .sort((a, b) => b.poin - a.poin || b.menang - a.menang || String(a.nama).localeCompare(String(b.nama)));
+
+      if (daftar.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-slate-950/70 border border-dashed border-slate-700 rounded-xl p-6 text-center space-y-2">
+            <p class="text-xs sm:text-sm text-slate-300 font-semibold">
+              Belum ada peserta yang cocok dengan filter Semifinal &amp; Final pada pilihan lomba/kelompok ini.
+            </p>
+            <button type="button" onclick="setFilterKlasemenBabak('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-accent hover:opacity-90 transition">
+              Tampilkan Semua Peserta
+            </button>
+          </div>
+        `;
+        return;
+      }
 
       grid.innerHTML = daftar.map((t, idx) => `
         <div onclick="lacakDariKlasemen('${escJs(t.id)}')"
-             class="cursor-pointer flex items-center justify-between bg-slate-950/80 hover:bg-slate-950 border border-slate-800/90 hover:border-slate-600 rounded-xl px-3.5 py-2.5 transition">
-          <div class="flex items-center gap-3 min-w-0">
+             class="cursor-pointer flex items-center justify-between bg-slate-950/80 hover:bg-slate-950 border ${t.isSemifinalFinal ? "border-amber-500/35" : "border-slate-800/90"} hover:border-slate-600 rounded-xl px-3.5 py-2.5 transition">
+          <div class="flex items-center gap-2.5 min-w-0">
             <span class="font-sport text-sm w-6 text-center font-bold shrink-0 ${idx < 3 ? "text-amber-400" : "text-slate-500"}">#${idx + 1}</span>
             ${t.kelompok ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded border bg-accent-soft text-accent border-accent shrink-0">${esc(t.kelompok)}</span>` : ""}
             <span class="font-semibold text-sm text-white truncate">${esc(t.nama)}</span>
+            ${filterKlasemenBabak === "all" && t.isSemifinalFinal ? `<span class="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">SEMIFINAL / FINAL</span>` : ""}
           </div>
           <div class="flex items-center gap-4 text-xs tabular-nums shrink-0">
             <span class="text-slate-400 hidden sm:inline">${t.menang} Menang</span>
@@ -751,6 +1027,28 @@
           </div>
         </div>
       `).join("");
+    }
+
+    function renderKlasemenAtauNotifikasi() {
+      const masukSemifinalFinal = sudahMasukSemifinalAtauFinal();
+      const notifContainer = document.getElementById("notifikasi-lolos-container");
+      const klasemenContainer = document.getElementById("klasemen-utama-container");
+
+      if (masukSemifinalFinal) {
+        notifContainer?.classList.add("hidden");
+        klasemenContainer?.classList.remove("hidden");
+        renderFilterKlasemenBabak();
+        renderFilterKelompok();
+        renderKlasemen();
+      } else {
+        notifContainer?.classList.remove("hidden");
+        klasemenContainer?.classList.add("hidden");
+        renderNotifikasiLolos();
+      }
+
+      if (document.body.classList.contains("ifp-mode") && !masukSemifinalFinal && ifpSlideAktif === "klasemen") {
+        tampilkanSlideIFP("live");
+      }
     }
 
     function perbaruiBannerStatus() {
@@ -807,6 +1105,7 @@
         perbaruiBannerStatus();
         renderTabsLomba();
         renderMatches();
+        renderKlasemenAtauNotifikasi();
       });
 
       db.ref("participants").on("value", snap => {
@@ -819,18 +1118,18 @@
         }
         perbaruiBannerStatus();
         renderDropdownPeserta();
-        renderFilterKelompok();
-        renderKlasemen();
+        renderKlasemenAtauNotifikasi();
       });
 
       db.ref("matches").on("value", snap => {
         daftarMatch = toArrayWithId(snap.val());
         renderMatches();
+        renderKlasemenAtauNotifikasi();
       });
 
       db.ref("standings").on("value", snap => {
         dataKlasemen = snap.val() || {};
-        renderKlasemen();
+        renderKlasemenAtauNotifikasi();
       });
     } else {
       muatTemplateCadangan();
@@ -842,8 +1141,7 @@
     renderDropdownPeserta();
     renderTabJadwalStyling();
     renderMatches();
-    renderFilterKelompok();
-    renderKlasemen();
+    renderKlasemenAtauNotifikasi();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));

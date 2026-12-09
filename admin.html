@@ -260,6 +260,8 @@
         <button type="button" onclick="bukaTab('peserta')" data-tab="peserta" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">👥 Peserta &amp; Kelas</button>
         <button type="button" onclick="bukaTab('jadwal')" data-tab="jadwal" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">📅 Bagan &amp; Jadwal</button>
         <button type="button" onclick="bukaTab('sponsor')" data-tab="sponsor" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🤝 Sponsor</button>
+        <button type="button" onclick="bukaTab('penjadwalan')" data-tab="penjadwalan" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🧠 Penjadwalan</button>
+        <button type="button" onclick="bukaTab('matriks')" data-tab="matriks" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🧩 Matriks &amp; Pemain</button>
         <button type="button" onclick="bukaTab('wasit')" data-tab="wasit" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">👤 Akun Wasit</button>
         <button type="button" onclick="bukaTab('sistem')" data-tab="sistem" class="admin-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">⚙️ Cadangan &amp; Reset</button>
       </nav>
@@ -569,6 +571,18 @@
             </div>
             <div class="text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">👤 Wasit/juri lomba ini diatur di tab <b>Akun Wasit</b>.<input id="lomba-operator-email" type="hidden" /></div>
             <div><label class="block text-xs text-slate-300 mb-1">Kategori</label><input id="lomba-kategori" type="text" placeholder="Olahraga / Akademik" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+              <div><label class="block text-[11px] text-cyan-300 mb-1">Jenis Peserta</label>
+                <select id="lomba-jenis" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                  <option value="tim">Tim kelas (cukup nama tim)</option>
+                  <option value="tim-roster">Tim + daftar pemain (event resmi)</option>
+                  <option value="perorangan">Perorangan (siswa per siswa)</option>
+                </select></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-[11px] text-slate-400 mb-1">Minimal pemain / tim</label><input id="lomba-min-pemain" type="number" min="0" placeholder="opsional" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">Maksimal pemain / tim</label><input id="lomba-max-pemain" type="number" min="0" placeholder="opsional" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /></div>
+              </div>
+            </div>
             <button type="submit" class="w-full py-2.5 rounded-xl font-sport font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950">💾 SIMPAN CABANG LOMBA</button>
           </form>
         </div>
@@ -598,7 +612,8 @@
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
             <h2 class="font-sport text-base font-bold text-amber-400">📋 Impor Massal (Nama | Kelompok | cabor1,cabor2)</h2>
             <textarea id="peserta-massal" rows="4" placeholder="Kelas 7A | Kelas 7 | futsal,voli&#10;Kelas 7B | Kelas 7 | badminton" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-white"></textarea>
-            <button type="button" onclick="imporPesertaMassal()" class="w-full py-2.5 rounded-xl font-sport font-bold text-xs bg-amber-500 text-slate-950">📥 IMPOR SEMUA</button>
+            <button type="button" onclick="imporPesertaMassal()" class="w-full py-2.5 rounded-xl font-sport font-bold text-xs bg-amber-500 text-slate-950">📥 PERIKSA &amp; IMPOR</button>
+            <div id="impor-preview" class="hidden bg-slate-950/80 border border-slate-700 rounded-xl p-3 space-y-2 text-xs"></div>
             <div class="pt-3 mt-3 border-t border-slate-800 space-y-2">
               <p class="text-[11px] text-slate-400">Atau gunakan file Excel/CSV untuk impor cepat:</p>
               <div class="grid grid-cols-2 gap-2">
@@ -668,6 +683,30 @@
             <div class="flex gap-4 text-xs text-slate-300">
               <label class="flex items-center gap-2"><input id="gen-acak" type="checkbox" checked class="accent-cyan-400" /> Acak Undian</label>
               <label class="flex items-center gap-2"><input id="gen-juara3" type="checkbox" checked class="accent-cyan-400" /> Laga Juara 3</label>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-3">
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs text-slate-300 mb-1">Format</label>
+                  <select id="gen-format" onchange="toggleFormatGenerator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    <option value="gugur">Sistem Gugur</option>
+                    <option value="grup-gugur">Grup lalu Gugur</option>
+                    <option value="liga">Liga (semua lawan semua)</option>
+                  </select></div>
+                <div id="gen-box-liga" class="hidden"><label class="block text-xs text-slate-300 mb-1">Pertemuan</label>
+                  <select id="gen-kali-lawan" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"><option value="1">Sekali</option><option value="2">Dua kali (pulang-pergi)</option></select></div>
+              </div>
+              <div id="gen-box-grup" class="hidden grid grid-cols-2 gap-2">
+                <div><label class="block text-xs text-slate-300 mb-1">Jumlah grup</label><input id="gen-jumlah-grup" type="number" min="2" value="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /></div>
+                <div><label class="block text-xs text-slate-300 mb-1">Lolos per grup</label><select id="gen-lolos-grup" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"><option value="1">1 (juara grup)</option><option value="2" selected>2 (juara &amp; runner-up)</option><option value="3">3</option></select></div>
+              </div>
+              <div><label class="block text-xs text-slate-300 mb-1">Unggulan (urut, pisahkan koma: ID atau nama)</label><input id="gen-unggulan" type="text" placeholder="contoh: 9A, 8B" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs text-slate-300 mb-1">Kode undian (opsional)</label><input id="gen-seed" type="number" min="1" placeholder="kosong = acak baru" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /></div>
+                <div class="flex flex-col justify-end gap-1.5 text-[11px] text-slate-300">
+                  <label class="flex items-center gap-1.5"><input id="gen-pisah-kelas" type="checkbox" class="accent-cyan-400" /> Pisahkan kelas yang sama</label>
+                </div>
+              </div>
+              <label class="flex items-start gap-1.5 text-[11px] text-amber-300"><input id="gen-isi-jam" type="checkbox" class="accent-amber-400 mt-0.5" /> <span>Isi tanggal &amp; jam sementara dari kolom di atas (hanya Sistem Gugur). Disarankan dikosongkan, lalu pakai tab <b>🧠 Penjadwalan</b> agar jadwal realistis.</span></label>
             </div>
             <button type="submit" class="w-full py-3 rounded-xl font-sport font-bold text-sm bg-cyan-500 text-slate-950">⚡ GENERATE BAGAN</button>
           </form>
@@ -831,7 +870,194 @@
         </div>
       </section>
 
+      <section id="tab-penjadwalan" class="tab-panel hidden space-y-6">
+        <div id="peringatan-engine" class="hidden text-xs bg-rose-950/60 border border-rose-500/40 text-rose-200 rounded-xl p-3">⚠️ File <b>penjadwal.js</b> belum terunggah ke GitHub/Vercel. Unggah bersama admin.html agar fitur di tab ini aktif.</div>
+
+        <!-- PENJADWAL CERDAS -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="font-sport text-base font-bold text-cyan-400 border-b border-slate-800 pb-2">🧠 Penjadwal Cerdas (multi-hari)</h2>
+            <p class="text-xs text-slate-400 mt-2">Isi aturan sekali. Sistem menyusun jam dan lapangan semua babak berurutan: penyisihan dulu, babak berikutnya sesudahnya (di hari yang sama atau hari berikutnya), tanpa menabrak istirahat, lapangan, dan rehat tim. Hasil ditampilkan sebagai <b>pratinjau</b> lebih dulu dan bisa <b>diurungkan</b>.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="space-y-2">
+              <h3 class="text-xs font-bold text-amber-300">📅 Hari &amp; jam operasional</h3>
+              <div class="hidden sm:grid grid-cols-12 gap-2 text-[10px] text-slate-500"><span class="col-span-4">Tanggal</span><span class="col-span-2">Mulai</span><span class="col-span-2">Selesai</span><span class="col-span-3">Istirahat (09:30-09:45; ...)</span></div>
+              <div id="aj-hari" class="space-y-2"></div>
+              <div class="flex gap-2"><button type="button" onclick="tambahHariJadwal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">+ Tambah hari</button><button type="button" onclick="salinHariJadwal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">⧉ Salin hari terakhir +1</button></div>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xs font-bold text-amber-300">🏟️ Lapangan <span class="font-normal text-slate-400">(tanpa centang lomba = bisa untuk semua lomba)</span></h3>
+              <div id="aj-lapangan" class="space-y-2"></div>
+              <button type="button" onclick="tambahLapanganJadwal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">+ Tambah lapangan</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div><label class="block text-xs text-slate-300 mb-1">Jeda ganti laga (menit)</label><input id="aj-jeda" type="number" min="0" value="5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Rehat minimal tim (menit)</label><input id="aj-rehat" type="number" min="0" value="30" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Pola babak</label><select id="aj-mode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="padat">Padatkan (secepat mungkin)</option><option value="satuBabakPerHari">Satu babak per hari</option></select></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Kelas sama beda lomba</label><select id="aj-bentrok" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="ringan">Peringatan ringan</option><option value="ketat">Dilarang bersamaan</option><option value="off">Abaikan</option></select></div>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-amber-300">⏱️ Durasi laga per lomba (menit)</h3>
+            <div id="aj-durasi" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div class="lg:col-span-2"><label class="block text-xs text-slate-300 mb-1">Lomba yang dijadwalkan</label><div id="aj-cakupan" class="flex flex-wrap gap-2"></div></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Hanya babak (opsional)</label><select id="aj-babak" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="">Semua babak</option></select></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="buatPratinjauJadwal()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">🔍 BUAT PRATINJAU JADWAL</button>
+            <button type="button" onclick="urungkanJadwal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">↩ Urungkan perubahan terakhir <span id="aj-undo-info" class="opacity-70">(-)</span></button>
+          </div>
+          <p class="text-[11px] text-slate-400">Laga yang sedang live, selesai, atau diberi kunci 🔒 tidak diubah, dan tetap diperhitungkan agar tidak bertabrakan.</p>
+          <div id="aj-pratinjau" class="hidden"></div>
+        </div>
+
+        <!-- GESER MASSAL -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <h2 class="font-sport text-base font-bold text-amber-400 border-b border-slate-800 pb-2">⏩ Geser Jadwal Massal <span class="text-xs font-normal text-slate-400">(acara molor? mundurkan sekaligus)</span></h2>
+          <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            <div><label class="block text-xs text-slate-300 mb-1">Tanggal</label><select id="gs-tanggal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Mulai dari jam</label><input id="gs-dari" type="time" value="00:00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Geser (menit)</label><input id="gs-menit" type="number" value="15" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Lomba</label><select id="gs-cabor" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select></div>
+            <div><label class="block text-xs text-slate-300 mb-1">Pindah ke tanggal (opsional)</label><input id="gs-tanggal-baru" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+            <div class="flex flex-col justify-end gap-2"><label class="flex items-center gap-1.5 text-[11px] text-slate-300"><input id="gs-kunci" type="checkbox" class="accent-cyan-400" /> termasuk yang dikunci</label></div>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center"><button type="button" onclick="jalankanGeser()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">⏩ GESER SEKARANG</button><span class="text-[11px] text-slate-400">Angka negatif = memajukan jadwal. Laga yang sudah selesai tidak disentuh.</span></div>
+        </div>
+
+        <!-- PAPAN JADWAL -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <h2 class="font-sport text-base font-bold text-emerald-400">📋 Papan Jadwal <span class="text-xs font-normal text-slate-400">(ubah langsung di tabel, banyak sekaligus)</span></h2>
+            <div class="flex flex-wrap gap-2">
+              <select id="pj-tanggal" onchange="renderPapanJadwal()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+              <select id="pj-cabor" onchange="renderPapanJadwal()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+              <select id="pj-status" onchange="renderPapanJadwal()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"><option value="belum">Belum selesai</option><option value="">Semua status</option><option value="upcoming">Belum main</option><option value="live">Live</option><option value="finished">Selesai</option></select>
+              <input id="pj-cari" oninput="renderPapanJadwal()" type="search" placeholder="Cari tim..." class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+            <p class="text-[11px] text-slate-400">Centang baris, lalu terapkan ke semuanya:</p>
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-2">
+              <div class="flex gap-1"><input id="pj-b-tanggal" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /><button type="button" onclick="bulkSetPapan('tanggal')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Set</button></div>
+              <div class="flex gap-1"><input id="pj-b-lokasi" list="daftar-lapangan" type="text" placeholder="Lapangan" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /><button type="button" onclick="bulkSetPapan('lokasi')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Set</button></div>
+              <div class="flex gap-1"><input id="pj-b-menit" type="number" value="15" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /><button type="button" onclick="bulkGeserPapan()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Geser±</button></div>
+              <div class="flex gap-1"><input id="pj-b-wasit" type="text" placeholder="Nama wasit" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" /><button type="button" onclick="bulkSetPapan('wasit')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Set</button></div>
+              <div class="flex gap-1"><button type="button" onclick="bulkKunciPapan(true)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">🔒 Kunci</button><button type="button" onclick="bulkKunciPapan(false)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">🔓 Buka</button></div>
+            </div>
+            <datalist id="daftar-lapangan"></datalist>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="simpanPapan()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">💾 SIMPAN <span id="pj-jumlah-ubah">0</span> PERUBAHAN</button>
+            <button type="button" onclick="batalPapan()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Batalkan semua perubahan</button>
+            <span id="pj-info-bentrok" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div class="overflow-x-auto max-h-[560px] overflow-y-auto rounded-xl border border-slate-800">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-950 text-slate-400 sticky top-0"><tr>
+                <th class="p-2 w-8"><input type="checkbox" onchange="pilihSemuaPapan(this.checked)" class="accent-cyan-400" /></th>
+                <th class="p-2 text-left">Lomba · Babak</th><th class="p-2 text-left">Tim</th>
+                <th class="p-2 text-left">Tanggal</th><th class="p-2 text-left">Mulai</th><th class="p-2 text-left">Selesai</th>
+                <th class="p-2 text-left">Lapangan</th><th class="p-2 text-left">Wasit</th><th class="p-2">🔒</th><th class="p-2">!</th><th class="p-2">🖨️</th>
+              </tr></thead>
+              <tbody id="pj-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- JADWAL PER KELAS + CETAK -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h2 class="font-sport text-base font-bold text-cyan-400 border-b border-slate-800 pb-2">🎽 Jadwal per Kelas</h2>
+            <div class="flex gap-2"><select id="jk-peserta" onchange="tampilJadwalKelas()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select></div>
+            <div id="jk-hasil" class="space-y-1.5 text-xs max-h-72 overflow-y-auto"></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="salinJadwalKelasWA()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">📋 Salin WA</button>
+              <button type="button" onclick="cetakJadwalKelas(document.getElementById('jk-peserta').value)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">🖨️ Cetak kelas ini</button>
+              <button type="button" onclick="cetakJadwalSemuaKelas()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">🖨️ Cetak semua kelas (1 halaman/kelas)</button>
+            </div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h2 class="font-sport text-base font-bold text-cyan-400 border-b border-slate-800 pb-2">🖨️ Dokumen Pertandingan</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs text-slate-300 mb-1">Tanggal</label><select id="kl-tanggal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select></div>
+              <div><label class="block text-xs text-slate-300 mb-1">Lomba</label><select id="kl-cabor" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="cetakKartuLaga()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">🗒️ Cetak Kartu Laga (untuk wasit)</button>
+              <button type="button" onclick="cetakBeritaAcaraFilter()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">📄 Cetak Berita Acara (laga selesai)</button>
+            </div>
+            <p class="text-[11px] text-slate-400">Kartu laga memuat jadwal, kolom skor, dan catatan pelanggaran. Berita acara memuat hasil akhir dan kolom tanda tangan. Untuk satu laga, gunakan ikon 🖨️ di Papan Jadwal.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-matriks" class="tab-panel hidden space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="border-b border-slate-800 pb-2">
+            <h2 class="font-sport text-base font-bold text-cyan-400 ">🧩 Matriks Kelas × Lomba</h2>
+            <p class="text-xs text-slate-400 mt-1">Centang lomba yang diikuti setiap kelas. Satu layar, tanpa mengetik. Kelas tanpa centang apa pun akan dianggap tidak ikut lomba mana pun.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="mx-kelompok" onchange="renderMatriks()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+            <button type="button" onclick="mxPilihSemua(true)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Centang semua yang tampil</button>
+            <button type="button" onclick="mxPilihSemua(false)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Kosongkan yang tampil</button>
+            <button type="button" onclick="simpanMatriks()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">💾 SIMPAN <span id="mx-jumlah-ubah">0</span> PERUBAHAN</button>
+          </div>
+          <p class="text-[11px] text-slate-400">Klik nama lomba di judul kolom untuk mencentang satu kolom penuh, atau klik nama kelas untuk satu baris penuh. Lomba bertanda 🎯 bersifat perorangan dan diatur di panel di bawah.</p>
+          <div id="mx-wrap" class="overflow-auto max-h-[520px] rounded-xl border border-slate-800"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h2 class="font-sport text-base font-bold text-amber-400 border-b border-slate-800 pb-2">🧑‍🤝‍🧑 Daftar Pemain (privat)</h2>
+            <p class="text-[11px] text-slate-400">Tersimpan di area khusus admin, <b>tidak tampil di halaman penonton</b>. Dipakai untuk memeriksa pemain yang bermain dua laga bersamaan dan aturan jumlah pemain/lomba per siswa.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="rp-lomba" onchange="muatRosterForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+              <select id="rp-kelas" onchange="muatRosterForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+            </div>
+            <textarea id="rp-nama" rows="6" placeholder="Satu nama per baris" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white"></textarea>
+            <div class="flex gap-2"><button type="button" onclick="simpanRosterSatu()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">💾 Simpan daftar pemain</button><span id="rp-jumlah" class="text-[11px] text-slate-400 self-center"></span></div>
+            <details class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+              <summary class="text-xs font-bold text-cyan-300 cursor-pointer">📥 Tempel dari spreadsheet (Kelas | Lomba | Nama)</summary>
+              <textarea id="rp-tempel" rows="5" placeholder="7A | futsal | Budi Santoso&#10;7A | futsal | Ani Lestari" class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white"></textarea>
+              <button type="button" onclick="imporRosterTempel()" class="mt-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 border border-slate-700">Impor pemain</button>
+            </details>
+            <div class="grid grid-cols-2 gap-2 items-end">
+              <div><label class="block text-xs text-slate-300 mb-1">Maksimal lomba per siswa (0 = bebas)</label><input id="rp-maks" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /></div>
+              <button type="button" onclick="periksaRosterUI()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">✔ Periksa daftar pemain</button>
+            </div>
+            <div id="rp-hasil" class="space-y-1 text-xs"></div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h2 class="font-sport text-base font-bold text-amber-400 border-b border-slate-800 pb-2">🎯 Peserta Perorangan &amp; Privasi Nama</h2>
+            <div><label class="block text-xs text-slate-300 mb-1">Nama siswa di halaman penonton</label>
+              <select id="pr-privasi" onchange="simpanPrivasiNama()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"><option value="penuh">Nama lengkap</option><option value="inisial">Nama depan + inisial (Budi S.)</option></select>
+              <p class="text-[11px] text-slate-400 mt-1">Nama lengkap tetap tersimpan di area privat admin. Berlaku untuk peserta yang diimpor sesudah pengaturan ini.</p></div>
+            <div class="grid grid-cols-2 gap-2"><select id="pr-lomba" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select><span class="text-[11px] text-slate-400 self-center">Lomba bawaan bila kolom ke-3 kosong</span></div>
+            <textarea id="pr-teks" rows="6" placeholder="Nama | Kelas | Lomba (opsional)&#10;Budi Santoso | 7A | catur&#10;Ani Lestari | 8B | tenis meja" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white"></textarea>
+            <button type="button" onclick="imporPerorangan()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">📥 IMPOR PESERTA PERORANGAN</button>
+            <div id="pr-hasil" class="space-y-1 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
       <section id="tab-sistem" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="font-sport text-base font-bold text-cyan-400">🛟 Cadangan Otomatis (sebelum bagan diganti)</h2>
+          <p class="text-[11px] text-slate-400">Setiap kali bagan sebuah lomba diganti, laga lamanya disimpan di sini (6 terakhir). Klik Pulihkan bila salah.</p>
+          <div id="daftar-snapshot" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="font-sport text-base font-bold text-cyan-400">🗄️ Arsip Event</h2>
+          <p class="text-[11px] text-slate-400">Simpan seluruh data event ini (peserta, lomba, jadwal, skor) sebagai arsip di server, lalu mulai event baru dengan bersih. Daftar akun admin/wasit tidak ikut.</p>
+          <div class="flex gap-2"><input id="arsip-label" type="text" placeholder="Contoh: Class Meeting Desember 2026" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" /><button type="button" onclick="arsipkanEvent()" class="shrink-0 px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-cyan-500 text-slate-950">📦 Arsipkan</button></div>
+          <div id="daftar-arsip" class="space-y-2 text-xs"></div>
+        </div>
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
           <h2 class="font-sport text-base font-bold text-emerald-400">📦 Cadangkan Data (Backup JSON)</h2>
           <button type="button" onclick="eksporBackupJSON()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-emerald-500 text-slate-950">⬇️ UNDUH ARSIP (.JSON)</button>
@@ -876,6 +1102,7 @@
 
   <script src="data-master.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="penjadwal.js"></script>
   <script>
     const auth = (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length && typeof firebase.auth === "function") ? firebase.auth() : null;
 
@@ -1036,7 +1263,7 @@
         document.getElementById("badge-role").textContent = "ADMIN UTAMA";
         document.getElementById("header-role-desc").textContent = "Kontrol penuh event";
         document.getElementById("admin-nav").classList.remove("hidden");
-        muatListenerOperator();
+        muatListenerOperator(); muatListenerAdminTambahan();
         if (resetTab) bukaTab(tabAktif || "skor");
       } else {
         document.getElementById("badge-role").textContent = "OPERATOR CABOR";
@@ -1068,6 +1295,9 @@
       });
       if (namaTab === "rekap") renderRekapJuara();
       if (namaTab === "wasit") renderTabWasit();
+      if (namaTab === "penjadwalan") renderTabPenjadwalan();
+      if (namaTab === "matriks") renderTabMatriks();
+      if (namaTab === "sistem") renderPanelArsip();
       if (namaTab === "identitas") buatQRCodeLive();
       if (namaTab === "jadwal") renderDaftarMatchAdmin();
     }
@@ -1094,6 +1324,10 @@
           if (j3Match?.status === "finished") j3 = j3Match.pemenang || "-";
           else if (!j3Match && semis.length > 0 && finalMatch?.status === "finished") {
             j3 = semis.map(s => s.loserNama || (s.pemenang === s.timA ? s.timB : s.timA)).filter(Boolean).join(" & ") + " (Juara 3 Bersama)";
+          }
+          if (!finalMatch && typeof ArenaEngine !== "undefined" && gugurMatches.every(m => m.grup)) {   // liga: juara dari klasemen
+            const kl = ArenaEngine.hitungKlasemenGrup(gugurMatches, c.id), gk = Object.keys(kl.grup);
+            if (gk.length === 1 && kl.lengkap[gk[0]]) { const t = kl.grup[gk[0]]; j1 = t[0]?.nama || "-"; j2 = t[1]?.nama || "-"; j3 = t[2]?.nama || "-"; status = "✅ Liga Selesai"; }
           }
         } else if (multiMatches.length > 0) {
           const selesai = multiMatches.filter(m => m.status === "finished");
@@ -1646,6 +1880,7 @@
         const sA = Number(m.skorA || 0), sB = Number(m.skorB || 0);
         if (sA > sB) eksekusiSelesaikanLaga(matchId, m.timAId, m.timA, false, m.timBId, m.timB);
         else if (sB > sA) eksekusiSelesaikanLaga(matchId, m.timBId, m.timB, false, m.timAId, m.timA);
+        else if (m.grup) { if (confirm("Skor imbang. Selesaikan sebagai SERI (1 poin untuk masing-masing)?")) eksekusiSelesaikanSeri(matchId); }
         else bukaModalPilihPemenang(matchId, "Skor Imbang", "Pilih pemenang:", [{ id: m.timAId, nama: m.timA, loserId: m.timBId, loserNama: m.timB }, { id: m.timBId, nama: m.timB, loserId: m.timAId, loserNama: m.timA }], false);
       }
     }
@@ -1674,6 +1909,7 @@
       if (m.loserNextMatchId && m.loserNextSlot && lName) { u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}Id`] = lId; u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}`] = lName; }
       await db.ref("/").update(u);
       await hitungUlangKlasemenDariMatches();
+      if (m.grup) await sinkronGrupKeGugur(m.caborId);
       tampilNotif(`${wName} lolos!`);
     }
 
@@ -1682,7 +1918,7 @@
       const m = daftarMatch.find(x => x.id === id);
       if (!bisaUbahMatch(m, { izinSelesai: true })) return;
       const sudahJalan = (nid) => { const n = daftarMatch.find(x => x.id === nid); return n && (n.status === "live" || n.status === "finished"); };
-      if ((m.nextMatchId && sudahJalan(m.nextMatchId)) || (m.loserNextMatchId && sudahJalan(m.loserNextMatchId))) {
+      if ((m.nextMatchId && sudahJalan(m.nextMatchId)) || (m.loserNextMatchId && sudahJalan(m.loserNextMatchId)) || (m.grup && daftarMatch.some(x => x.caborId === m.caborId && !x.grup && (x.sumberA || x.sumberB) && (x.status === "live" || x.status === "finished")))) {
         return tampilNotif("Tidak bisa dibuka kembali: laga berikutnya sudah dimulai/selesai. Koreksi laga berikutnya lebih dulu.", "err");
       }
       if (!confirm("Buka kembali laga ini? Tim yang sudah lolos ke babak berikutnya akan dikosongkan.")) return;
@@ -1695,6 +1931,7 @@
       if (m.loserNextMatchId && m.loserNextSlot) { u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}Id`] = ""; u[`matches/${m.loserNextMatchId}/tim${m.loserNextSlot}`] = ""; }
       await db.ref("/").update(u);
       await hitungUlangKlasemenDariMatches();
+      if (m.grup) await sinkronGrupKeGugur(m.caborId);
       tampilNotif("Laga dibuka kembali.");
     }
 
@@ -1713,7 +1950,7 @@
           add(m.pemenangId || u[0]?.id, isF ? 30 : 10, 1);
           if (u[1]?.id && Number(u[1].skor || 0) > 0) add(u[1].id, isF ? 15 : 5, 0);
         } else {
-          if (m.pemenangId) add(m.pemenangId, isF ? 30 : (isJ3 ? 20 : 10), 1);
+          if (m.pemenangId) add(m.pemenangId, isF ? 30 : (isJ3 ? 20 : (m.grup ? 5 : 10)), 1);   // fase grup bernilai 5
           if (isF && m.loserId) add(m.loserId, 15, 0);
         }
       });
@@ -1822,7 +2059,7 @@
     async function muatTemplateKeFirebase() {
       if (!cekDb() || typeof MASTER_CABOR === "undefined" || !confirm("Muat template cabang lomba & kelas? Data dengan ID yang sama akan ditimpa.")) return;
       const s = {}, p = {};
-      MASTER_CABOR.forEach((c, i) => { s[c.id] = { id: c.id, nama: c.nama, ikon: c.ikon, kategori: c.kategori, mesin: c.mesin, sistem: c.mesin === "quiz" ? "multi" : "knockout", urutan: i + 1, targetPoin: c.mesin === "rally-set" ? 21 : 0, batasDeuce: 0 }; });
+      MASTER_CABOR.forEach((c, i) => { s[c.id] = { id: c.id, nama: c.nama, ikon: c.ikon, kategori: c.kategori, mesin: c.mesin, sistem: c.mesin === "quiz" ? "multi" : "knockout", urutan: i + 1, targetPoin: c.mesin === "rally-set" ? 21 : 0, batasDeuce: 0, jenisPeserta: c.jenisPeserta || "tim", minPemain: c.minPemain || 0, maxPemain: c.maxPemain || 0 }; });
       if (typeof MASTER_TIM !== "undefined") MASTER_TIM.forEach(t => { p[t.id] = { id: t.id, nama: t.nama, kelompok: t.jenjang ? `Kelas ${t.jenjang}` : "", caborIds: t.caborIds || [] }; });
       await db.ref("sports").update(s); await db.ref("participants").update(p);
       tampilNotif("Template dimuat!");
@@ -1835,7 +2072,7 @@
     }
 
     function resetFormLomba() {
-      document.getElementById("lomba-edit-id").value = ""; document.getElementById("lomba-nama").value = ""; document.getElementById("lomba-operator-email").value = ""; toggleOpsiSetGame();
+      document.getElementById("lomba-edit-id").value = ""; document.getElementById("lomba-nama").value = ""; document.getElementById("lomba-operator-email").value = ""; document.getElementById("lomba-jenis").value = "tim"; document.getElementById("lomba-min-pemain").value = ""; document.getElementById("lomba-max-pemain").value = ""; toggleOpsiSetGame();
     }
 
     function editLomba(id) {
@@ -1846,6 +2083,7 @@
       document.getElementById("lomba-kategori").value = c.kategori || ""; document.getElementById("lomba-urutan").value = c.urutan || 1;
       if (document.getElementById("lomba-target-poin")) document.getElementById("lomba-target-poin").value = String(c.targetPoin || 21);
       if (document.getElementById("lomba-batas-deuce")) document.getElementById("lomba-batas-deuce").value = String(c.batasDeuce || 0);
+      document.getElementById("lomba-jenis").value = c.jenisPeserta || "tim"; document.getElementById("lomba-min-pemain").value = c.minPemain || ""; document.getElementById("lomba-max-pemain").value = c.maxPemain || "";
       toggleOpsiSetGame();
     }
 
@@ -1858,7 +2096,9 @@
         mesin, sistem: document.getElementById("lomba-sistem").value,
         kategori: document.getElementById("lomba-kategori").value.trim() || "Umum", urutan: Number(document.getElementById("lomba-urutan").value || 1),
         targetPoin: mesin === "rally-set" ? Number(document.getElementById("lomba-target-poin")?.value || 21) : 0,
-        batasDeuce: mesin === "rally-set" ? Number(document.getElementById("lomba-batas-deuce")?.value || 0) : 0
+        batasDeuce: mesin === "rally-set" ? Number(document.getElementById("lomba-batas-deuce")?.value || 0) : 0,
+        jenisPeserta: document.getElementById("lomba-jenis").value || "tim",
+        minPemain: Number(document.getElementById("lomba-min-pemain").value || 0), maxPemain: Number(document.getElementById("lomba-max-pemain").value || 0)
       });
       resetFormLomba(); tampilNotif("Lomba tersimpan!");
     }
@@ -1907,19 +2147,7 @@
       tampilNotif("Peserta ditambah!");
     }
 
-    async function imporPesertaMassal() {
-      if (!cekDb()) return;
-      const u = {};
-      document.getElementById("peserta-massal").value.split("\n").map(x => x.trim()).filter(Boolean).forEach(b => {
-        const [n, k, cStr] = b.split("|").map(s => (s || "").trim());
-        if (n) {
-          const id = buatSlugId(n).toUpperCase();
-          const caborIds = (cStr || "").split(",").map(x => buatSlugId(x)).filter(Boolean);
-          u[id] = { id, nama: n, kelompok: k || "Umum", caborIds };
-        }
-      });
-      await db.ref("participants").update(u); document.getElementById("peserta-massal").value = ""; tampilNotif("Diimpor!");
-    }
+    function imporPesertaMassal() { siapkanImporPeserta(document.getElementById("peserta-massal").value); }
 
     async function hapusPeserta(id) { if (cekDb() && confirm("Hapus peserta?")) await db.ref(`participants/${id}`).remove(); }
 
@@ -1928,22 +2156,9 @@
     }
 
     function uploadTemplatePeserta(event) {
-      const file = event.target.files[0]; if (!file || !cekDb()) return;
+      const file = event.target.files[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = e => {
-        const baris = e.target.result.split(/\r?\n/).filter(b => b.trim() !== "");
-        if (baris.length < 2) { event.target.value = ""; return tampilNotif("File CSV kosong.", "err"); }
-        const updates = {}; let jumlah = 0;
-        for (let i = 1; i < baris.length; i++) {
-          const kolom = baris[i].split(/[,;]/).map(k => k.replace(/^"|"$/g, "").trim());
-          const id = (kolom[0] || "").replace(/[.#$\/\[\]\s]/g, "");
-          const nama = kolom[1] || ""; const kelompok = kolom[2] || "Umum";
-          const caborIds = (kolom[3] || "").split(/[|;]/).map(s => buatSlugId(s)).filter(Boolean);
-          if (id && nama) { updates[`participants/${id}`] = { id, nama, kelompok, caborIds }; jumlah++; }
-        }
-        if (!jumlah) { event.target.value = ""; return tampilNotif("Format CSV tidak valid.", "err"); }
-        db.ref().update(updates).then(() => { tampilNotif(`${jumlah} peserta diimpor!`); event.target.value = ""; });
-      };
+      reader.onload = e => { siapkanImporPeserta(e.target.result); event.target.value = ""; };
       reader.readAsText(file);
     }
 
@@ -2052,7 +2267,8 @@
     function renderChecklistGeneratorPeserta() {
       const cid = document.getElementById("gen-cabor")?.value || "";
       const hanyaTerpetakan = document.getElementById("gen-hanya-terpetakan")?.checked ?? true;
-      const sorted = [...daftarPeserta].sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+      const caborGen = daftarLomba.find(c => c.id === cid);
+      const sorted = [...daftarPeserta].filter(p => caborGen?.jenisPeserta === "perorangan" ? (p.jenis === "individu" && (p.caborIds || []).includes(cid)) : p.jenis !== "individu").sort((a, b) => String(a.nama).localeCompare(String(b.nama), undefined, { numeric: true }));
       const list = hanyaTerpetakan && cid
         ? sorted.filter(p => !p.caborIds || p.caborIds.length === 0 || p.caborIds.includes(cid))
         : sorted;
@@ -2084,7 +2300,7 @@
       return { start, end: end > start ? end : start + 25 };
     }
 
-    function cekBentrokJadwal(tanggal, jam, jamSelesai, lokasi, timAId, timBId, ignoreMatchId = "") {
+    function cekBentrokJadwalLama(tanggal, jam, jamSelesai, lokasi, timAId, timBId, ignoreMatchId = "") {
       const startA = jamKeMenit(jam);
       if (!tanggal || startA === null) return null;
       const endA = jamKeMenit(jamSelesai) ?? (startA + 25);
@@ -2136,7 +2352,7 @@
       else { box.classList.remove("hidden"); box.innerHTML = `<div class="font-bold text-rose-300">⚠️ Terdeteksi ${konflik.length} Potensi Jadwal Tumbukan:</div>` + konflik.slice(0, 8).map(k => `<div>• ${k}</div>`).join(""); }
     }
 
-    async function generateBaganGugur(e) {
+    async function generateBaganGugurLama(e) {
       e.preventDefault(); if (!cekDb()) return;
       const cid = document.getElementById("gen-cabor").value;
       const ids = [...document.querySelectorAll(".gen-chk:checked")].map(x => x.value);
@@ -2223,7 +2439,7 @@
 
       if (mode === "1v1") {
         const valA = document.getElementById("man-tim-a").value, valB = document.getElementById("man-tim-b").value;
-        const bentrok = cekBentrokJadwal(tgl, jam, jamSelesai, lok, valA, valB);
+        const bentrok = cekBentrokJadwal(tgl, jam, jamSelesai, lok, valA, valB, "", document.getElementById("man-cabor").value);
         if (bentrok && !confirm("⚠️ Terdeteksi bentrok:\n• " + bentrok + "\n\nTetap simpan?")) return;
         const a = daftarPeserta.find(x => x.id === valA), b = daftarPeserta.find(x => x.id === valB);
         p.timAId = valA || ""; p.timA = valA === "BYE" ? "BYE" : (a?.nama || "TBD"); p.skorA = 0;
@@ -2251,7 +2467,7 @@
       if (!cekDb()) return;
       const id = document.getElementById("edit-match-id").value, timAId = document.getElementById("edit-tim-a").value, timBId = document.getElementById("edit-tim-b").value;
       const tgl = document.getElementById("edit-tanggal").value, jam = document.getElementById("edit-jam").value, jamSelesai = document.getElementById("edit-jam-selesai").value, lok = document.getElementById("edit-lokasi").value.trim();
-      const bentrok = cekBentrokJadwal(tgl, jam, jamSelesai, lok, timAId, timBId, id);
+      const bentrok = cekBentrokJadwal(tgl, jam, jamSelesai, lok, timAId, timBId, id, (daftarMatch.find(x => x.id === id) || {}).caborId || "");
       if (bentrok && !confirm("⚠️ Terdeteksi bentrok:\n• " + bentrok + "\n\nTetap simpan?")) return;
       const objA = daftarPeserta.find(p => p.id === timAId), objB = daftarPeserta.find(p => p.id === timBId);
       await db.ref(`matches/${id}`).update({
@@ -2311,7 +2527,8 @@
       navigator.clipboard.writeText(teks).then(() => tampilNotif("Jadwal disalin! Siap ditempel ke WhatsApp."));
     }
 
-    function renderVisualBagan() {
+    function renderVisualBagan() { renderVisualBaganGugur(); tambahkanBaganGrup(); }
+    function renderVisualBaganGugur() {
       const container = document.getElementById("visual-bagan-container");
       const labelEl = document.getElementById("label-bagan-cabor");
       const cid = document.getElementById("filter-jadwal-cabor")?.value || "all";
@@ -2325,7 +2542,7 @@
       }
       if (labelEl) labelEl.textContent = `${targetCabor.ikon || "🏅"} ${targetCabor.nama} (${targetCabor.sistem || "knockout"})`;
 
-      const cMatches = daftarMatch.filter(m => m.caborId === targetCabor.id);
+      const cMatches = daftarMatch.filter(m => m.caborId === targetCabor.id && !m.grup);
       if (cMatches.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Belum ada bagan atau jadwal untuk <b>${esc(targetCabor.nama)}</b>.</p>`;
         return;
@@ -2500,6 +2717,7 @@
     }
 
     function hentikanListenerOperator() {
+      hentikanListenerAdminTambahan();
       if (operatorListenerAttached && typeof db !== "undefined" && db) { db.ref("operators").off("value"); db.ref("private/templatePiagam").off("value"); }
       operatorListenerAttached = false; daftarOperator = []; templatePiagamPrivat = ""; terapkanTemplatePiagam();
     }
@@ -2662,6 +2880,728 @@
         if (tabAktif === "rekap") renderRekapJuara();
       }, 400);
     }
+
+    // ============================================================================
+    //  FITUR LANJUTAN: PENJADWALAN, MATRIKS PESERTA, PEMAIN, GRUP/LIGA, ARSIP, CETAK
+    //  (logika berat ada di penjadwal.js → ArenaEngine)
+    // ============================================================================
+    const gid = (i) => document.getElementById(i);
+    const cssEsc = (t) => (window.CSS && CSS.escape) ? CSS.escape(t) : String(t).replace(/[^a-zA-Z0-9_-]/g, c => "\\" + c);
+    const adaEngine = () => typeof ArenaEngine !== "undefined";
+    let aturanJadwal = { hari: [], lapangan: [], jedaGanti: 5, rehatTim: 30, mode: "padat", bentrokKelas: "ringan", durasi: {}, cakupanCabor: [], babakFilter: "", maxLombaPerSiswa: 0 };
+    let rosters = {}, daftarSnapshot = [], daftarArsip = [], riwayatUndoJadwal = [];
+    let pratinjauJadwal = null, imporTertunda = [], adminExtraAttached = false, formAturanSudahDiisi = false;
+    let papanState = { edit: {}, terpilih: new Set() };
+    let matriksEdit = {};
+
+    function modeBentrok() { return aturanJadwal.bentrokKelas || "ringan"; }
+    function petaPeserta() { const o = {}; daftarPeserta.forEach(p => { o[p.id] = p; }); return o; }
+    function opsiEngine() { return { lomba: daftarLomba, peserta: petaPeserta(), rosters, mode: modeBentrok() }; }
+    function namaLombaDari(id) { return daftarLomba.find(c => c.id === id)?.nama || id || "-"; }
+    function labelLaga(m) {
+      const reguM = toArrayWithId(m.regu);
+      const tim = reguM.length ? reguM.map(r => r.nama).join(", ") : `${m.timA || "TBD"} vs ${m.timB || "TBD"}`;
+      return tim;
+    }
+    function tglIndo(t) { if (!t) return "-"; const [y, mo, d] = t.split("-"); return `${d}/${mo}/${y}`; }
+
+    // ---------- Listener data privat (khusus admin) ----------
+    function muatListenerAdminTambahan() {
+      if (adminExtraAttached || typeof db === "undefined" || !db) return;
+      adminExtraAttached = true;
+      const err = e => console.error(e);
+      db.ref("private/aturanJadwal").on("value", s => {
+        const v = s.val();
+        if (v) {
+          aturanJadwal = { ...aturanJadwal, ...v, hari: toArrayWithId(v.hari).map(({ id, ...x }) => x), lapangan: toArrayWithId(v.lapangan).map(({ id, ...x }) => ({ ...x, caborIds: Array.isArray(x.caborIds) ? x.caborIds : Object.values(x.caborIds || {}) })), durasi: v.durasi || {}, cakupanCabor: Array.isArray(v.cakupanCabor) ? v.cakupanCabor : Object.values(v.cakupanCabor || {}) };
+        }
+        if (tabAktif === "penjadwalan" && !formAturanSudahDiisi) renderAturanJadwal();
+        const mk = gid("rp-maks"); if (mk) mk.value = aturanJadwal.maxLombaPerSiswa || 0;
+      }, err);
+      db.ref("private/rosters").on("value", s => { rosters = s.val() || {}; if (tabAktif === "matriks") renderRosterRingkas(); }, err);
+      db.ref("private/undoJadwal").on("value", s => {
+        riwayatUndoJadwal = Object.entries(s.val() || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.dibuat - a.dibuat);
+        const el = gid("aj-undo-info"); if (el) el.textContent = riwayatUndoJadwal.length ? `(${riwayatUndoJadwal[0].label})` : "(-)";
+      }, err);
+      db.ref("private/snapshotMeta").on("value", s => { daftarSnapshot = Object.entries(s.val() || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.dibuat - a.dibuat); if (tabAktif === "sistem") renderPanelArsip(); }, err);
+      db.ref("private/archiveMeta").on("value", s => { daftarArsip = Object.entries(s.val() || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.dibuat - a.dibuat); if (tabAktif === "sistem") renderPanelArsip(); }, err);
+    }
+    function hentikanListenerAdminTambahan() {
+      if (adminExtraAttached && typeof db !== "undefined" && db) ["aturanJadwal", "rosters", "undoJadwal", "snapshotMeta", "archiveMeta"].forEach(k => db.ref(`private/${k}`).off("value"));
+      adminExtraAttached = false; formAturanSudahDiisi = false; rosters = {}; daftarSnapshot = []; daftarArsip = []; riwayatUndoJadwal = [];
+    }
+
+    // ---------- Deteksi bentrok (memakai mesin) ----------
+    function periksaBentrokLintasCaborLama() {
+      const box = gid("peringatan-bentrok-lintas"); if (!box) return;
+      if (!adaEngine()) { box.classList.add("hidden"); return; }
+      const daftar = ArenaEngine.deteksiBentrok(daftarMatch.filter(m => (m.status || "upcoming") !== "finished"), opsiEngine());
+      if (!daftar.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+      const keras = daftar.filter(b => b.berat === "keras"), ringan = daftar.filter(b => b.berat === "ringan");
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="font-bold">⚠️ ${keras.length} bentrok keras${ringan.length ? `, ${ringan.length} peringatan ringan` : ""}</div>` +
+        [...keras, ...ringan].slice(0, 25).map(b => `<div>${b.berat === "keras" ? "🔴" : "🟡"} ${esc(b.pesan)}</div>`).join("") +
+        (daftar.length > 25 ? `<div>…dan ${daftar.length - 25} lainnya</div>` : "");
+    }
+    function cekBentrokJadwal(tanggal, jam, jamSelesai, lokasi, timAId, timBId, ignoreMatchId = "", caborId = "") {
+      if (!adaEngine() || !tanggal || jamKeMenit(jam) === null) return null;
+      const kandidat = { id: ignoreMatchId, caborId, tanggal, jam, jamSelesai, lokasi, timAId, timBId };
+      const hasil = ArenaEngine.deteksiBentrokUntuk(kandidat, daftarMatch, opsiEngine()).filter(b => b.berat === "keras");
+      return hasil.length ? hasil.map(b => b.pesan).join("\n• ") : null;
+    }
+
+    // ---------- Pengaman data: cadangan sebelum menghapus ----------
+    async function simpanSnapshotMatches(caborId, label) {
+      if (!cekDb()) return null;
+      const sub = {}; daftarMatch.filter(m => !caborId || m.caborId === caborId).forEach(m => { const { id, ...isi } = m; sub[id] = isi; });
+      if (!Object.keys(sub).length) return null;
+      const id = Date.now().toString(36);
+      await db.ref(`private/snapshotData/${id}`).set(sub);
+      await db.ref(`private/snapshotMeta/${id}`).set({ label, caborId: caborId || "", jumlah: Object.keys(sub).length, dibuat: Date.now(), oleh: currentUser?.email || "" });
+      const lebih = daftarSnapshot.filter(x => x.id !== id).slice(5);
+      for (const x of lebih) { await db.ref(`private/snapshotData/${x.id}`).remove(); await db.ref(`private/snapshotMeta/${x.id}`).remove(); }
+      return id;
+    }
+    async function pulihkanSnapshot(id) {
+      if (!cekAdmin()) return;
+      const meta = daftarSnapshot.find(x => x.id === id); if (!meta) return;
+      if (!confirm(`Pulihkan ${meta.jumlah} laga dari cadangan "${meta.label}"?\nLaga dengan ID yang sama akan ditimpa.`)) return;
+      const s = await db.ref(`private/snapshotData/${id}`).get();
+      if (!s.exists()) return tampilNotif("Data cadangan tidak ditemukan.", "err");
+      const u = {}; Object.entries(s.val()).forEach(([k, v]) => { u[`matches/${k}`] = { id: k, ...v }; });
+      await db.ref("/").update(u); await hitungUlangKlasemenDariMatches();
+      tampilNotif("Cadangan dipulihkan.");
+    }
+    async function arsipkanEvent() {
+      if (!cekAdmin()) return;
+      const label = gid("arsip-label").value.trim() || `Arsip ${new Date().toLocaleDateString("id-ID")}`;
+      if (!confirm(`Arsipkan seluruh data event sebagai "${label}"?\n(Data event saat ini TIDAK dihapus.)`)) return;
+      const root = (await db.ref("/").get()).val() || {};
+      const { admins, operators, private: _p, ...data } = root;
+      const id = Date.now().toString(36);
+      await db.ref(`private/archiveData/${id}`).set(data);
+      await db.ref(`private/archiveMeta/${id}`).set({ label, dibuat: Date.now(), oleh: currentUser?.email || "", jumlahLaga: Object.keys(data.matches || {}).length, jumlahPeserta: Object.keys(data.participants || {}).length });
+      gid("arsip-label").value = ""; tampilNotif("Arsip tersimpan.");
+    }
+    async function unduhArsip(id) {
+      const s = await db.ref(`private/archiveData/${id}`).get();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(s.val() || {}, null, 2)], { type: "application/json" }));
+      a.download = `arsip-arena57-${id}.json`; a.click();
+    }
+    async function hapusArsip(id) {
+      if (!cekAdmin() || !confirm("Hapus arsip ini secara permanen?")) return;
+      await db.ref(`private/archiveData/${id}`).remove(); await db.ref(`private/archiveMeta/${id}`).remove();
+    }
+    function renderPanelArsip() {
+      const tgl = (t) => new Date(t).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+      const a = gid("daftar-snapshot"), b = gid("daftar-arsip"); if (!a || !b) return;
+      a.innerHTML = daftarSnapshot.length ? daftarSnapshot.map(x => `<div class="flex justify-between items-center gap-2 bg-slate-950/80 border border-slate-800 rounded-lg p-2.5"><div><div class="font-semibold text-slate-200">${esc(x.label)}</div><div class="text-[11px] text-slate-400">${esc(namaLombaDari(x.caborId))} • ${x.jumlah} laga • ${esc(tgl(x.dibuat))}</div></div><button type="button" onclick="pulihkanSnapshot('${escJs(x.id)}')" class="px-2.5 py-1 rounded bg-slate-800 text-cyan-300">Pulihkan</button></div>`).join("") : `<p class="text-slate-500">Belum ada cadangan.</p>`;
+      b.innerHTML = daftarArsip.length ? daftarArsip.map(x => `<div class="flex justify-between items-center gap-2 bg-slate-950/80 border border-slate-800 rounded-lg p-2.5"><div><div class="font-semibold text-slate-200">${esc(x.label)}</div><div class="text-[11px] text-slate-400">${x.jumlahPeserta} peserta • ${x.jumlahLaga} laga • ${esc(tgl(x.dibuat))}</div></div><div class="flex gap-1.5"><button type="button" onclick="unduhArsip('${escJs(x.id)}')" class="px-2.5 py-1 rounded bg-slate-800 text-cyan-300">Unduh</button><button type="button" onclick="hapusArsip('${escJs(x.id)}')" class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-300">Hapus</button></div></div>`).join("") : `<p class="text-slate-500">Belum ada arsip.</p>`;
+    }
+
+    // ---------- Generator: format, unggulan, grup/liga ----------
+    function toggleFormatGenerator() {
+      const f = gid("gen-format").value;
+      gid("gen-box-grup").classList.toggle("hidden", f !== "grup-gugur");
+      gid("gen-box-liga").classList.toggle("hidden", f !== "liga");
+    }
+    function resolveUnggulan(teks, tim) {
+      const norm = ArenaEngine.normNama;
+      return String(teks || "").split(/[,\n;]/).map(x => x.trim()).filter(Boolean).map(x => {
+        const n = norm(x);
+        const t = tim.find(p => norm(p.id) === n) || tim.find(p => norm(p.nama) === n) || tim.find(p => norm(p.nama).endsWith(n) && n.length >= 2);
+        return t ? t.id : null;
+      }).filter(Boolean);
+    }
+    async function generateBaganGugur(e) {
+      e.preventDefault(); if (!cekAdmin()) return;
+      if (!adaEngine()) return tampilNotif("File penjadwal.js belum terunggah. Unggah ke GitHub bersama admin.html.", "err");
+      const cid = gid("gen-cabor").value, cabor = daftarLomba.find(c => c.id === cid);
+      const format = gid("gen-format").value;
+      const ids = [...document.querySelectorAll(".gen-chk:checked")].map(x => x.value);
+      if (ids.length < 2) return tampilNotif("Minimal 2 peserta.", "err");
+      let tim = ids.map(id => daftarPeserta.find(p => p.id === id)).filter(Boolean);
+
+      // Pengaman: jangan menghapus hasil pertandingan tanpa sengaja
+      const lama = daftarMatch.filter(m => m.caborId === cid);
+      const berjalan = lama.filter(m => m.status === "live" || m.status === "finished");
+      if (lama.length) {
+        if (berjalan.length) {
+          const ketik = prompt(`⚠️ ${cabor?.nama || cid}: ${berjalan.length} laga sudah berjalan/selesai.\nMembuat bagan baru akan MENGHAPUS semua ${lama.length} laga lomba ini.\nCadangan otomatis tetap disimpan.\n\nKetik HAPUS untuk melanjutkan:`);
+          if (String(ketik || "").trim().toUpperCase() !== "HAPUS") return tampilNotif("Dibatalkan. Data tidak diubah.", "err");
+        } else if (!confirm(`Lomba ini sudah punya ${lama.length} laga (belum ada yang berjalan). Ganti dengan bagan baru?`)) return;
+        await simpanSnapshotMatches(cid, "Sebelum membuat bagan baru");
+      }
+
+      // Undian tercatat (dapat diulang dengan kode yang sama)
+      const seedIn = Math.floor(Number(gid("gen-seed").value));
+      const seed = seedIn > 0 ? seedIn : Math.floor(Math.random() * 2147483646) + 1;
+      const rng = ArenaEngine.buatRng(seed);
+      const unggulan = resolveUnggulan(gid("gen-unggulan").value, tim);
+      const acakKan = gid("gen-acak").checked;
+      const kunciPisah = (gid("gen-pisah-kelas").checked && tim.some(t => t.kelasId)) ? (t => (t && t.kelasId) || "") : null;
+
+      const u = {};
+      daftarMatch.filter(m => m.caborId === cid).forEach(m => { u[m.id] = null; });
+      const pref = `${cid}_${Date.now().toString(36)}`;
+      const tgl = gid("gen-tanggal").value, jamAwal = gid("gen-jam").value || "08:00";
+      const jeda = Math.max(5, Number(gid("gen-jeda").value || 25)), lokasi = gid("gen-lokasi").value || "Lapangan Utama";
+      const isiJam = gid("gen-isi-jam").checked && format === "gugur";
+      let slotCounter = 0; const baseMin = jamKeMenit(jamAwal) ?? 480;
+      const nextSlotTime = () => {
+        if (!isiJam) return { jam: "", jamSelesai: "" };
+        const s0 = baseMin + (slotCounter * jeda); slotCounter++;
+        return { jam: menitKeJam(s0), jamSelesai: menitKeJam(s0 + jeda) };
+      };
+      const tglIsi = isiJam ? tgl : "", lokIsi = isiJam ? lokasi : "";
+      let urutanLog = [];
+
+      if (format === "gugur") {
+        tim = ArenaEngine.susunUrutanUndian(tim, { unggulan, rng, acakKan, kunciPisah });
+        urutanLog = tim.map(t => (t ? t.id : "BYE"));
+        const p = ArenaEngine.pangkatDua(tim.length);
+        const rounds = [];
+        let jml = tim.length < p ? p / 4 : p / 2, nb = tim.length < p ? 2 : 1;
+        while (jml >= 1) {
+          const bName = jml === 1 ? "Final" : (jml === 2 ? "Semifinal" : `${jml * 2} Besar`);
+          const list = [];
+          for (let i = 0; i < jml; i++) {
+            const wt = nextSlotTime();
+            list.push({ id: `${pref}_B${nb}_M${i + 1}`, caborId: cid, babak: bName, urutanBabak: nb, matchNo: i + 1, status: "upcoming", mode: "1v1", tanggal: tglIsi, jam: wt.jam, jamSelesai: wt.jamSelesai, lokasi: lokIsi, timAId: "", timA: "TBD", skorA: 0, timBId: "", timB: "TBD", skorB: 0, nextMatchId: "", nextSlot: "" });
+          }
+          rounds.push(list);
+          if (jml === 1) break;
+          jml /= 2; nb++;
+        }
+        for (let r = 0; r < rounds.length - 1; r++) rounds[r].forEach((m, i) => { m.nextMatchId = rounds[r + 1][Math.floor(i / 2)].id; m.nextSlot = i % 2 === 0 ? "A" : "B"; });
+
+        if (tim.length === p) {
+          rounds[0].forEach((m, i) => { m.timAId = tim[i * 2].id; m.timA = tim[i * 2].nama; m.timBId = tim[i * 2 + 1].id; m.timB = tim[i * 2 + 1].nama; });
+        } else {
+          const sr2 = p / 2, bye = p - tim.length, bSet = new Set();
+          for (let i = 0; i < bye; i++) bSet.add(Math.floor((i * sr2) / bye));
+          let pt = 0, pp = 1;
+          for (let s0 = 0; s0 < sr2; s0++) {
+            const tm = rounds[0][Math.floor(s0 / 2)], sl = s0 % 2 === 0 ? "A" : "B";
+            if (bSet.has(s0)) { const tb = tim[pt++]; tm[`tim${sl}Id`] = tb.id; tm[`tim${sl}`] = tb.nama; }
+            else {
+              const tA = tim[pt++], tB = tim[pt++], idp = `${pref}_B1_M${pp++}`, wt = nextSlotTime();
+              u[idp] = { id: idp, caborId: cid, babak: "Penyisihan", urutanBabak: 1, matchNo: pp - 1, status: "upcoming", mode: "1v1", tanggal: tglIsi, jam: wt.jam, jamSelesai: wt.jamSelesai, lokasi: lokIsi, timAId: tA.id, timA: tA.nama, skorA: 0, timBId: tB.id, timB: tB.nama, skorB: 0, nextMatchId: tm.id, nextSlot: sl };
+            }
+          }
+        }
+        // Laga perebutan juara 3 (sebelumnya pilihan ini belum berfungsi)
+        if (gid("gen-juara3").checked && rounds.length >= 2 && rounds[rounds.length - 2].length === 2) {
+          const semi = rounds[rounds.length - 2], akhir = rounds[rounds.length - 1][0], wt = nextSlotTime();
+          const j3 = { id: `${pref}_J3`, caborId: cid, babak: "Juara 3", urutanBabak: akhir.urutanBabak, matchNo: 2, status: "upcoming", mode: "1v1", tanggal: tglIsi, jam: wt.jam, jamSelesai: wt.jamSelesai, lokasi: lokIsi, timAId: "", timA: "TBD", skorA: 0, timBId: "", timB: "TBD", skorB: 0, nextMatchId: "", nextSlot: "" };
+          semi.forEach((m, i) => { m.loserNextMatchId = j3.id; m.loserNextSlot = i === 0 ? "A" : "B"; });
+          u[j3.id] = j3;
+        }
+        rounds.flat().forEach(m => { u[m.id] = m; });
+      } else {
+        const G = format === "liga" ? 1 : Math.max(2, Number(gid("gen-jumlah-grup").value || 2));
+        const lolos = format === "liga" ? 0 : Number(gid("gen-lolos-grup").value || 2);
+        if (tim.length < G * 2) return tampilNotif("Peserta terlalu sedikit untuk jumlah grup ini (minimal 2 per grup).", "err");
+        const grupList = ArenaEngine.bagiGrup(tim, G, { unggulan, rng, acakKan });
+        if (lolos > Math.min(...grupList.map(g => g.length))) return tampilNotif("Jumlah lolos per grup melebihi ukuran grup terkecil.", "err");
+        urutanLog = grupList.map(g => g.map(t => t.id));
+        const laga = ArenaEngine.buatLagaGrup({ caborId: cid, prefix: pref, grupList, duaKali: format === "liga" && gid("gen-kali-lawan").value === "2" });
+        if (format === "liga") laga.forEach(m => { m.babak = "Liga"; });
+        laga.forEach(m => { u[m.id] = m; });
+        if (format === "grup-gugur" && lolos >= 1 && G * lolos >= 2) ArenaEngine.buatGugurDariGrup({ caborId: cid, prefix: pref, jumlahGrup: G, lolosPerGrup: lolos, juara3: gid("gen-juara3").checked }).forEach(m => { u[m.id] = m; });
+      }
+
+      await db.ref("matches").update(u);
+      await db.ref(`sports/${cid}/sistem`).set(format === "gugur" ? "knockout" : "group");
+      await db.ref(`private/undian/${pref}`).set({ caborId: cid, format, dibuat: Date.now(), oleh: currentUser?.email || "", kodeUndian: seed, unggulan, urutan: urutanLog, jumlahPeserta: ids.length });
+      await hitungUlangKlasemenDariMatches();
+      gid("filter-jadwal-cabor").value = cid; renderVisualBagan();
+      tampilNotif(`Bagan dibuat! Kode undian: ${seed} (catat bila perlu mengulang undian yang sama).`);
+    }
+
+    async function sinkronGrupKeGugur(caborId) {
+      if (!adaEngine() || typeof db === "undefined" || !db) return;
+      const semua = toArrayWithId((await db.ref("matches").get()).val());
+      if (!semua.some(m => m.caborId === caborId && m.grup)) return;
+      const up = ArenaEngine.lanjutkanGrup(semua, caborId);
+      if (!up.length) return;
+      const u = {}; up.forEach(x => { u[`matches/${x.id}/tim${x.sisi}Id`] = x.timId; u[`matches/${x.id}/tim${x.sisi}`] = x.tim; });
+      await db.ref("/").update(u);
+    }
+    async function eksekusiSelesaikanSeri(id) {
+      if (!cekDb()) return;
+      const m = daftarMatch.find(x => x.id === id); if (!bisaUbahMatch(m)) return;
+      await db.ref("/").update({ [`matches/${id}/status`]: "finished", [`matches/${id}/pemenang`]: "", [`matches/${id}/pemenangId`]: "", [`matches/${id}/loserId`]: "", [`matches/${id}/loserNama`]: "", [`matches/${id}/isWO`]: false });
+      await hitungUlangKlasemenDariMatches(); await sinkronGrupKeGugur(m.caborId);
+      tampilNotif("Laga selesai seri (1 poin untuk masing-masing tim).");
+    }
+
+    // ---------- Tampilan klasemen grup di admin (bagan) ----------
+    function htmlKlasemenGrup(caborId) {
+      if (!adaEngine()) return "";
+      const kl = ArenaEngine.hitungKlasemenGrup(daftarMatch, caborId);
+      const nm = Object.keys(kl.grup); if (!nm.length) return "";
+      return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">${nm.map(g => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+          <div class="px-3 py-1.5 text-[11px] font-sport font-bold uppercase text-cyan-300 bg-slate-900 flex justify-between"><span>Grup ${esc(g)}</span><span class="${kl.lengkap[g] ? "text-emerald-400" : "text-slate-500"}">${kl.lengkap[g] ? "✔ selesai" : "berjalan"}</span></div>
+          <table class="w-full text-[11px]"><thead class="text-slate-500"><tr><th class="p-1.5 text-left">#</th><th class="p-1.5 text-left">Tim</th><th>M</th><th>S</th><th>K</th><th>SG</th><th class="text-amber-300">Poin</th></tr></thead><tbody>
+          ${kl.grup[g].map(t => `<tr class="border-t border-slate-800/70"><td class="p-1.5">${t.peringkat}</td><td class="p-1.5 font-semibold">${esc(t.nama)}</td><td class="text-center">${t.menang}</td><td class="text-center">${t.seri}</td><td class="text-center">${t.kalah}</td><td class="text-center">${t.sg > 0 ? "+" : ""}${t.sg}</td><td class="text-center font-bold text-amber-300">${t.poin}</td></tr>`).join("")}
+          </tbody></table></div>`).join("")}</div>`;
+    }
+    function tambahkanBaganGrup() {
+      const container = gid("visual-bagan-container"); if (!container) return;
+      const cid = gid("filter-jadwal-cabor")?.value || "all";
+      const target = cid === "all" ? daftarLomba[0] : daftarLomba.find(c => c.id === cid); if (!target) return;
+      if (!daftarMatch.some(m => m.caborId === target.id && m.grup)) return;
+      const grupHtml = htmlKlasemenGrup(target.id);
+      const adaGugur = daftarMatch.some(m => m.caborId === target.id && !m.grup);
+      container.innerHTML = adaGugur ? grupHtml + container.innerHTML : grupHtml;
+    }
+
+    // ---------- Penjadwal Cerdas: formulir aturan ----------
+    function barisHari(h = {}) {
+      return `<div class="aj-hari-row grid grid-cols-12 gap-2 items-center">
+        <input type="date" value="${esc(h.tanggal || "")}" class="aj-h-tgl col-span-12 sm:col-span-4 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+        <input type="time" value="${esc(h.mulai || "07:30")}" class="aj-h-mulai col-span-6 sm:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+        <input type="time" value="${esc(h.selesai || "14:00")}" class="aj-h-selesai col-span-6 sm:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+        <input type="text" value="${esc(typeof h.istirahat === "string" ? h.istirahat : "")}" placeholder="09:30-09:45; 11:30-12:30" class="aj-h-ist col-span-10 sm:col-span-3 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+        <button type="button" onclick="this.closest('.aj-hari-row').remove()" class="col-span-2 sm:col-span-1 text-rose-300 text-xs">✕</button></div>`;
+    }
+    function barisLapangan(l = {}) {
+      const dipilih = new Set(l.caborIds || []);
+      return `<div class="aj-lap-row bg-slate-950/70 border border-slate-800 rounded-lg p-2 space-y-1.5">
+        <div class="flex gap-2"><input type="text" value="${esc(l.nama || "")}" placeholder="Nama lapangan, contoh: Lapangan A" class="aj-l-nama flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" /><button type="button" onclick="this.closest('.aj-lap-row').remove()" class="text-rose-300 text-xs px-2">✕</button></div>
+        <div class="flex flex-wrap gap-1.5">${daftarLomba.map(c => `<label class="flex items-center gap-1 text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800"><input type="checkbox" class="aj-l-chk accent-cyan-400" value="${esc(c.id)}" ${dipilih.has(c.id) ? "checked" : ""} />${esc(c.ikon || "")} ${esc(c.nama)}</label>`).join("")}</div></div>`;
+    }
+    function tambahHariJadwal() { gid("aj-hari").insertAdjacentHTML("beforeend", barisHari({})); }
+    function salinHariJadwal() {
+      const baris = [...document.querySelectorAll(".aj-hari-row")], akhir = baris[baris.length - 1];
+      if (!akhir || !akhir.querySelector(".aj-h-tgl").value) return tambahHariJadwal();
+      gid("aj-hari").insertAdjacentHTML("beforeend", barisHari({ tanggal: ArenaEngine.tambahHari(akhir.querySelector(".aj-h-tgl").value, 1), mulai: akhir.querySelector(".aj-h-mulai").value, selesai: akhir.querySelector(".aj-h-selesai").value, istirahat: akhir.querySelector(".aj-h-ist").value }));
+    }
+    function tambahLapanganJadwal() { gid("aj-lapangan").insertAdjacentHTML("beforeend", barisLapangan({})); }
+
+    function renderAturanJadwal() {
+      if (!gid("aj-hari")) return;
+      formAturanSudahDiisi = true;
+      const a = aturanJadwal;
+      gid("aj-hari").innerHTML = (a.hari.length ? a.hari : [{}]).map(barisHari).join("");
+      gid("aj-lapangan").innerHTML = (a.lapangan.length ? a.lapangan : [{ nama: "Lapangan Utama", caborIds: [] }]).map(barisLapangan).join("");
+      gid("aj-jeda").value = a.jedaGanti ?? 5; gid("aj-rehat").value = a.rehatTim ?? 30;
+      gid("aj-mode").value = a.mode || "padat"; gid("aj-bentrok").value = a.bentrokKelas || "ringan";
+      gid("aj-durasi").innerHTML = daftarLomba.map(c => { const d = (a.durasi || {})[c.id] || {}; return `<div class="aj-d-row flex items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-2.5 py-1.5" data-cid="${esc(c.id)}"><span class="flex-1 truncate text-xs">${esc(c.ikon || "🏅")} ${esc(c.nama)}</span><input type="number" min="5" value="${d.biasa || 20}" title="Laga biasa" class="aj-d-biasa w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs text-white" /><span class="text-[10px] text-slate-500">final/semi</span><input type="number" min="5" value="${d.akhir || (d.biasa ? d.biasa + 10 : 30)}" title="Semifinal/Final/Juara 3" class="aj-d-akhir w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs text-white" /></div>`; }).join("");
+      const dipilih = new Set(a.cakupanCabor && a.cakupanCabor.length ? a.cakupanCabor : daftarLomba.map(c => c.id));
+      gid("aj-cakupan").innerHTML = daftarLomba.map(c => `<label class="flex items-center gap-1.5 text-xs bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800"><input type="checkbox" class="aj-cak-chk accent-cyan-400" value="${esc(c.id)}" ${dipilih.has(c.id) ? "checked" : ""} />${esc(c.ikon || "")} ${esc(c.nama)}</label>`).join("");
+      const babak = [...new Set(daftarMatch.map(m => m.babak).filter(Boolean))];
+      gid("aj-babak").innerHTML = `<option value="">Semua babak</option>` + babak.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+      gid("aj-babak").value = a.babakFilter || "";
+      const dl = gid("daftar-lapangan"); if (dl) dl.innerHTML = a.lapangan.map(l => `<option value="${esc(l.nama)}"></option>`).join("");
+    }
+    function bacaAturanDariForm() {
+      const num = (id, d) => { const v = Number(gid(id).value); return Number.isFinite(v) ? v : d; };
+      const hari = [...document.querySelectorAll(".aj-hari-row")].map(r => ({ tanggal: r.querySelector(".aj-h-tgl").value, mulai: r.querySelector(".aj-h-mulai").value, selesai: r.querySelector(".aj-h-selesai").value, istirahat: r.querySelector(".aj-h-ist").value.trim() })).filter(h => h.tanggal);
+      const lapangan = [...document.querySelectorAll(".aj-lap-row")].map(r => ({ nama: r.querySelector(".aj-l-nama").value.trim(), caborIds: [...r.querySelectorAll(".aj-l-chk:checked")].map(x => x.value) })).filter(l => l.nama);
+      const durasi = {}; document.querySelectorAll(".aj-d-row").forEach(r => { durasi[r.dataset.cid] = { biasa: Number(r.querySelector(".aj-d-biasa").value || 20), akhir: Number(r.querySelector(".aj-d-akhir").value || 30) }; });
+      return { hari, lapangan, durasi, jedaGanti: num("aj-jeda", 5), rehatTim: num("aj-rehat", 30), mode: gid("aj-mode").value, bentrokKelas: gid("aj-bentrok").value, cakupanCabor: [...document.querySelectorAll(".aj-cak-chk:checked")].map(x => x.value), babakFilter: gid("aj-babak").value, maxLombaPerSiswa: aturanJadwal.maxLombaPerSiswa || 0 };
+    }
+    async function simpanAturanJadwal(a) {
+      aturanJadwal = { ...aturanJadwal, ...a };
+      await db.ref("private/aturanJadwal").set(a);
+    }
+
+    // ---------- Penjadwal Cerdas: pratinjau, terapkan, urungkan ----------
+    async function buatPratinjauJadwal() {
+      if (!cekAdmin()) return;
+      if (!adaEngine()) return tampilNotif("File penjadwal.js belum terunggah.", "err");
+      const a = bacaAturanDariForm(); await simpanAturanJadwal(a);
+      const hasil = ArenaEngine.susunJadwal({ matches: daftarMatch, lomba: daftarLomba, aturan: a, peserta: petaPeserta(), rosters, modeBentrok: a.bentrokKelas });
+      if (hasil.error) { pratinjauJadwal = null; gid("aj-pratinjau").classList.add("hidden"); return tampilNotif(hasil.error, "err"); }
+      pratinjauJadwal = hasil; renderPratinjauJadwal();
+    }
+    function renderPratinjauJadwal() {
+      const box = gid("aj-pratinjau"), h = pratinjauJadwal; if (!h) { box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      const hari = Object.keys(h.ringkasan.perHari).sort();
+      const byId = {}; daftarMatch.forEach(m => { byId[m.id] = m; });
+      const ringkas = hari.map(t => { const x = h.ringkasan.perHari[t]; return `<span class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-800">${esc(tglIndo(t))}: <b>${x.jumlah}</b> laga • ${esc(x.mulai)}–${esc(x.selesai)}</span>`; }).join(" ");
+      const perHari = hari.map(t => `<div class="space-y-1"><div class="text-xs font-bold text-amber-300 mt-2">📅 ${esc(tglIndo(t))}</div>${h.assignments.filter(x => x.tanggal === t).sort((a, b) => a.jam.localeCompare(b.jam) || a.lokasi.localeCompare(b.lokasi)).map(x => { const m = byId[x.id] || {}; return `<div class="grid grid-cols-12 gap-2 text-[11px] bg-slate-950/70 border border-slate-800 rounded-lg px-2 py-1"><span class="col-span-3 font-sport text-cyan-300">${esc(x.jam)}–${esc(x.jamSelesai)}</span><span class="col-span-3 text-slate-300 truncate">${esc(x.lokasi)}</span><span class="col-span-6 truncate">${esc(namaLombaDari(m.caborId))} · ${esc(m.babak || "")} · ${esc(labelLaga(m))}</span></div>`; }).join("")}</div>`).join("");
+      const gagal = h.tidakTerjadwal.length ? `<div class="bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 text-xs text-rose-200 space-y-1 mt-2"><div class="font-bold">⚠️ ${h.tidakTerjadwal.length} laga tidak dapat dijadwalkan:</div>${h.tidakTerjadwal.slice(0, 12).map(x => { const m = byId[x.id] || {}; return `<div>• ${esc(namaLombaDari(m.caborId))} ${esc(m.babak || "")}: ${esc(x.alasan)}</div>`; }).join("")}</div>` : "";
+      box.innerHTML = `<div class="bg-emerald-500/5 border border-emerald-500/30 rounded-xl p-4 space-y-2">
+        <div class="text-sm font-bold text-emerald-300">Pratinjau: ${h.assignments.length} laga dijadwalkan (${h.ringkasan.diubah} berubah dari jadwal sekarang)</div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">${ringkas}</div>${gagal}
+        <div class="max-h-96 overflow-y-auto pr-1">${perHari}</div>
+        <div class="flex gap-2 pt-2"><button type="button" onclick="terapkanJadwal()" class="px-4 py-2.5 rounded-xl font-sport font-bold text-xs bg-emerald-500 text-slate-950">✅ TERAPKAN JADWAL INI</button><button type="button" onclick="pratinjauJadwal=null;renderPratinjauJadwal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">Batal</button></div></div>`;
+    }
+    async function simpanUndoJadwal(label, ids) {
+      const data = {}; ids.forEach(id => { const m = daftarMatch.find(x => x.id === id); if (m) data[id] = { tanggal: m.tanggal || "", jam: m.jam || "", jamSelesai: m.jamSelesai || "", lokasi: m.lokasi || "" }; });
+      const id = Date.now().toString(36);
+      await db.ref(`private/undoJadwal/${id}`).set({ label, dibuat: Date.now(), jumlah: ids.length, data });
+      for (const x of riwayatUndoJadwal.filter(r => r.id !== id).slice(4)) await db.ref(`private/undoJadwal/${x.id}`).remove();
+    }
+    async function terapkanJadwal() {
+      if (!cekAdmin() || !pratinjauJadwal) return;
+      const asg = pratinjauJadwal.assignments; if (!asg.length) return tampilNotif("Tidak ada yang diterapkan.", "err");
+      if (!confirm(`Terapkan jadwal untuk ${asg.length} laga? Jadwal sebelumnya disimpan dan bisa diurungkan.`)) return;
+      await simpanUndoJadwal("Penjadwal Cerdas", asg.map(a => a.id));
+      const u = {}; asg.forEach(a => { u[`matches/${a.id}/tanggal`] = a.tanggal; u[`matches/${a.id}/jam`] = a.jam; u[`matches/${a.id}/jamSelesai`] = a.jamSelesai; u[`matches/${a.id}/lokasi`] = a.lokasi; });
+      await db.ref("/").update(u);
+      pratinjauJadwal = null; renderPratinjauJadwal(); renderTabPenjadwalanData();
+      tampilNotif(`Jadwal ${asg.length} laga diterapkan.`);
+    }
+    async function urungkanJadwal() {
+      if (!cekAdmin()) return;
+      const r = riwayatUndoJadwal[0]; if (!r) return tampilNotif("Belum ada perubahan yang bisa diurungkan.", "err");
+      if (!confirm(`Urungkan "${r.label}" (${r.jumlah} laga)? Jadwal kembali seperti sebelumnya.`)) return;
+      const u = {}; Object.entries(r.data || {}).forEach(([id, v]) => { Object.entries(v).forEach(([k, val]) => { u[`matches/${id}/${k}`] = val; }); });
+      await db.ref("/").update(u); await db.ref(`private/undoJadwal/${r.id}`).remove();
+      renderTabPenjadwalanData(); tampilNotif("Jadwal dikembalikan.");
+    }
+
+    // ---------- Geser massal ----------
+    function opsiTanggalMatch(tambahSemua) {
+      const t = [...new Set(daftarMatch.map(m => m.tanggal).filter(Boolean))].sort();
+      return (tambahSemua ? `<option value="">Semua tanggal</option>` : "") + t.map(x => `<option value="${esc(x)}">${esc(tglIndo(x))}</option>`).join("");
+    }
+    async function jalankanGeser() {
+      if (!cekAdmin() || !adaEngine()) return;
+      const tanggal = gid("gs-tanggal").value; if (!tanggal) return tampilNotif("Pilih tanggal yang akan digeser.", "err");
+      const cabor = gid("gs-cabor").value;
+      const r = ArenaEngine.geserJadwal(daftarMatch, { tanggal, dariJam: gid("gs-dari").value || "00:00", menit: Number(gid("gs-menit").value || 0), caborIds: cabor && cabor !== "all" ? [cabor] : [], termasukKunci: gid("gs-kunci").checked, tanggalBaru: gid("gs-tanggal-baru").value });
+      if (!r.updates.length) return tampilNotif("Tidak ada laga yang cocok untuk digeser." + (r.peringatan[0] ? " " + r.peringatan[0] : ""), "err");
+      if (!confirm(`Geser ${r.updates.length} laga${r.dilewati ? ` (${r.dilewati} dilewati: selesai/terkunci)` : ""}?\nBisa diurungkan lewat tombol ↩ di Penjadwal Cerdas.`)) return;
+      await simpanUndoJadwal("Geser massal", r.updates.map(x => x.id));
+      const u = {}; r.updates.forEach(x => { u[`matches/${x.id}/jam`] = x.jam; u[`matches/${x.id}/jamSelesai`] = x.jamSelesai; if (x.tanggal) u[`matches/${x.id}/tanggal`] = x.tanggal; });
+      await db.ref("/").update(u); renderTabPenjadwalanData();
+      tampilNotif(`${r.updates.length} laga digeser${r.peringatan.length ? `. ${r.peringatan.length} peringatan: ${r.peringatan[0]}` : ""}.`);
+    }
+
+    // ---------- Papan jadwal (edit banyak sekaligus) ----------
+    function barisPapan() {
+      const st = gid("pj-status")?.value ?? "belum", tgl = gid("pj-tanggal")?.value || "", cab = gid("pj-cabor")?.value || "all", q = (gid("pj-cari")?.value || "").toLowerCase();
+      return daftarMatch.filter(m => {
+        const s = m.status || "upcoming";
+        if (st === "belum" && s === "finished") return false;
+        if (st && st !== "belum" && s !== st) return false;
+        if (tgl && m.tanggal !== tgl) return false;
+        if (cab !== "all" && m.caborId !== cab) return false;
+        if (q && !`${labelLaga(m)} ${m.babak} ${m.lokasi}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => `${a.tanggal || "9999"} ${a.jam || "99:99"} ${a.lokasi || ""}`.localeCompare(`${b.tanggal || "9999"} ${b.jam || "99:99"} ${b.lokasi || ""}`)).slice(0, 400);
+    }
+    const nilaiPapan = (m, f) => (papanState.edit[m.id] && papanState.edit[m.id][f] !== undefined) ? papanState.edit[m.id][f] : (m[f] ?? (f === "kunci" ? false : ""));
+    function renderPapanJadwal() {
+      const tb = gid("pj-tbody"); if (!tb) return;
+      const rows = barisPapan();
+      tb.innerHTML = rows.length ? rows.map(m => {
+        const kunci = Boolean(nilaiPapan(m, "kunci")), selesai = (m.status || "upcoming") === "finished", dis = selesai ? "disabled" : "";
+        const ubah = papanState.edit[m.id] ? "bg-amber-500/5" : "";
+        const inp = (f, tipe, extra = "") => `<input type="${tipe}" value="${esc(nilaiPapan(m, f))}" ${dis} ${extra} oninput="editPapan('${escJs(m.id)}','${f}',this.value)" class="pj-in-${f}-${esc(m.id)} w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-white disabled:opacity-40" />`;
+        return `<tr class="border-t border-slate-800/70 ${ubah}" id="pj-row-${esc(m.id)}">
+          <td class="p-1.5 text-center"><input type="checkbox" class="pj-chk accent-cyan-400" value="${esc(m.id)}" ${papanState.terpilih.has(m.id) ? "checked" : ""} onchange="pilihPapan('${escJs(m.id)}',this.checked)" /></td>
+          <td class="p-1.5 whitespace-nowrap"><span class="text-cyan-300">${esc(namaLombaDari(m.caborId))}</span><div class="text-[10px] text-slate-400">${esc(m.babak || "")}${m.status === "live" ? " • 🔴 LIVE" : ""}${selesai ? " • ✅" : ""}</div></td>
+          <td class="p-1.5 min-w-[150px]">${esc(labelLaga(m))}</td>
+          <td class="p-1.5">${inp("tanggal", "date")}</td><td class="p-1.5">${inp("jam", "time")}</td><td class="p-1.5">${inp("jamSelesai", "time")}</td>
+          <td class="p-1.5 min-w-[110px]">${inp("lokasi", "text", 'list="daftar-lapangan"')}</td><td class="p-1.5 min-w-[100px]">${inp("wasit", "text")}</td>
+          <td class="p-1.5 text-center"><input type="checkbox" ${kunci ? "checked" : ""} ${dis} onchange="editPapan('${escJs(m.id)}','kunci',this.checked)" class="accent-amber-400" /></td>
+          <td class="p-1.5 text-center" id="pj-warn-${esc(m.id)}"></td>
+          <td class="p-1.5 text-center"><button type="button" title="Cetak berita acara / kartu" onclick="cetakKartuSatu('${escJs(m.id)}')" class="text-sm">🖨️</button></td></tr>`;
+      }).join("") : `<tr><td colspan="11" class="p-6 text-center text-slate-500">Tidak ada laga pada filter ini.</td></tr>`;
+      perbaruiRingkasPapan();
+    }
+    function editPapan(id, f, v) {
+      const m = daftarMatch.find(x => x.id === id); if (!m) return;
+      const e = papanState.edit[id] = papanState.edit[id] || {};
+      if (f === "jam" && e.jamSelesai === undefined && jamKeMenit(m.jam) !== null && jamKeMenit(v) !== null) {
+        const lama = (jamKeMenit(m.jamSelesai) ?? (jamKeMenit(m.jam) + 25)) - jamKeMenit(m.jam);
+        e.jamSelesai = menitKeJam(jamKeMenit(v) + Math.max(5, lama));
+        const el = document.querySelector(`.pj-in-jamSelesai-${cssEsc(id)}`); if (el) el.value = e.jamSelesai;
+      }
+      if (f === "kunci") { e.kunci = Boolean(v); if (e.kunci === Boolean(m.kunci)) delete e.kunci; }
+      else if (String(v) === String(m[f] ?? "")) delete e[f]; else e[f] = v;
+      if (!Object.keys(e).length) delete papanState.edit[id];
+      document.getElementById(`pj-row-${id}`)?.classList.toggle("bg-amber-500/5", Boolean(papanState.edit[id]));
+      perbaruiRingkasPapan();
+    }
+    function pilihPapan(id, on) { on ? papanState.terpilih.add(id) : papanState.terpilih.delete(id); }
+    function pilihSemuaPapan(on) { barisPapan().forEach(m => { on ? papanState.terpilih.add(m.id) : papanState.terpilih.delete(m.id); }); document.querySelectorAll(".pj-chk").forEach(c => { c.checked = on; }); }
+    function bulkSetPapan(f) {
+      const idMap = { tanggal: "pj-b-tanggal", lokasi: "pj-b-lokasi", wasit: "pj-b-wasit" }, v = gid(idMap[f]).value;
+      if (!papanState.terpilih.size) return tampilNotif("Centang dulu laga yang ingin diubah.", "err");
+      papanState.terpilih.forEach(id => { editPapan(id, f, v); const el = document.querySelector(`.pj-in-${f}-${cssEsc(id)}`); if (el && !el.disabled) el.value = v; });
+    }
+    function bulkGeserPapan() {
+      const mnt = Number(gid("pj-b-menit").value || 0);
+      if (!papanState.terpilih.size) return tampilNotif("Centang dulu laga yang ingin diubah.", "err");
+      papanState.terpilih.forEach(id => {
+        const m = daftarMatch.find(x => x.id === id); if (!m || (m.status || "upcoming") === "finished") return;
+        const jam = nilaiPapan(m, "jam"), sel = nilaiPapan(m, "jamSelesai"), s0 = jamKeMenit(jam); if (s0 === null) return;
+        const e1 = jamKeMenit(sel) ?? s0 + 25, sb = s0 + mnt, eb = e1 + mnt; if (sb < 0 || eb >= 1440) return;
+        editPapan(id, "jamSelesai", menitKeJam(eb)); editPapan(id, "jam", menitKeJam(sb));
+        const a = document.querySelector(`.pj-in-jam-${cssEsc(id)}`), b = document.querySelector(`.pj-in-jamSelesai-${cssEsc(id)}`);
+        if (a) a.value = menitKeJam(sb); if (b) b.value = menitKeJam(eb);
+      });
+    }
+    function bulkKunciPapan(on) {
+      if (!papanState.terpilih.size) return tampilNotif("Centang dulu laga yang ingin diubah.", "err");
+      papanState.terpilih.forEach(id => { const m = daftarMatch.find(x => x.id === id); if (m && (m.status || "upcoming") !== "finished") editPapan(id, "kunci", on); });
+      renderPapanJadwal();
+    }
+    function perbaruiRingkasPapan() {
+      gid("pj-jumlah-ubah").textContent = Object.keys(papanState.edit).length;
+      if (!adaEngine()) return;
+      const gabung = daftarMatch.map(m => ({ ...m, ...(papanState.edit[m.id] || {}) })).filter(m => (m.status || "upcoming") !== "finished");
+      const daftar = ArenaEngine.deteksiBentrok(gabung, opsiEngine()), peta = ArenaEngine.petaBentrok(daftar);
+      document.querySelectorAll("[id^='pj-warn-']").forEach(el => {
+        const id = el.id.slice(8), b = peta[id];
+        el.innerHTML = b ? `<span title="${esc(b.map(x => x.pesan).join("\n"))}" class="${b.some(x => x.berat === "keras") ? "text-rose-400" : "text-amber-300"} cursor-help">${b.some(x => x.berat === "keras") ? "🔴" : "🟡"}</span>` : "";
+      });
+      const k = daftar.filter(b => b.berat === "keras").length, r = daftar.length - k;
+      gid("pj-info-bentrok").textContent = daftar.length ? `${k} bentrok keras, ${r} peringatan ringan (arahkan kursor ke ikon)` : "Tidak ada bentrok.";
+    }
+    function batalPapan() { papanState.edit = {}; renderPapanJadwal(); }
+    async function simpanPapan() {
+      if (!cekAdmin()) return;
+      const ids = Object.keys(papanState.edit); if (!ids.length) return tampilNotif("Belum ada perubahan.", "err");
+      const gabung = daftarMatch.map(m => ({ ...m, ...(papanState.edit[m.id] || {}) })).filter(m => (m.status || "upcoming") !== "finished");
+      const keras = adaEngine() ? ArenaEngine.deteksiBentrok(gabung, opsiEngine()).filter(b => b.berat === "keras").length : 0;
+      if (keras && !confirm(`Masih ada ${keras} bentrok keras. Tetap simpan ${ids.length} perubahan?`)) return;
+      await simpanUndoJadwal("Papan jadwal", ids);
+      const u = {}; ids.forEach(id => { Object.entries(papanState.edit[id]).forEach(([k, v]) => { u[`matches/${id}/${k}`] = v; }); });
+      await db.ref("/").update(u); papanState.edit = {}; papanState.terpilih.clear(); renderTabPenjadwalanData();
+      tampilNotif(`${ids.length} laga diperbarui.`);
+    }
+
+    // ---------- Jadwal per kelas & cetak dokumen ----------
+    function renderTabPenjadwalanData() {
+      const cabOpsi = `<option value="all">Semua lomba</option>` + daftarLomba.map(c => `<option value="${esc(c.id)}">${esc(c.ikon || "")} ${esc(c.nama)}</option>`).join("");
+      const tglAll = opsiTanggalMatch(true), tglPilih = opsiTanggalMatch(false);
+      const simpan = (id) => gid(id)?.value;
+      [["gs-tanggal", tglPilih], ["pj-tanggal", tglAll], ["kl-tanggal", tglAll], ["gs-cabor", cabOpsi], ["pj-cabor", cabOpsi], ["kl-cabor", cabOpsi]].forEach(([id, html]) => { const el = gid(id); if (!el) return; const v = el.value; el.innerHTML = html; if ([...el.options].some(o => o.value === v)) el.value = v; });
+      const jk = gid("jk-peserta"); if (jk) { const v = jk.value; jk.innerHTML = `<option value="">-- Pilih kelas / peserta --</option>` + [...daftarPeserta].filter(p => p.jenis !== "individu").sort((a, b) => String(a.nama).localeCompare(String(b.nama))).map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join(""); jk.value = v; }
+      renderPapanJadwal(); tampilJadwalKelas();
+    }
+    function renderTabPenjadwalan() {
+      gid("peringatan-engine")?.classList.toggle("hidden", adaEngine());
+      formAturanSudahDiisi = false; renderAturanJadwal(); renderTabPenjadwalanData();
+    }
+    function barisJadwalTeks(m, pid) {
+      const lawan = pid === m.timAId ? m.timB : (pid === m.timBId ? m.timA : labelLaga(m));
+      const waktu = m.tanggal ? `${tglIndo(m.tanggal)} ${m.jam || "--:--"}${m.jamSelesai ? "–" + m.jamSelesai : ""}` : "jadwal belum ditentukan";
+      return `${waktu} • ${namaLombaDari(m.caborId)} ${m.babak || ""} ${m.timAId || m.timBId ? "vs " + (lawan || "TBD") : "(" + lawan + ")"} • ${m.lokasi || "lokasi menyusul"}`;
+    }
+    function tampilJadwalKelas() {
+      const pid = gid("jk-peserta")?.value, box = gid("jk-hasil"); if (!box) return;
+      if (!pid || !adaEngine()) { box.innerHTML = `<p class="text-slate-500">Pilih kelas untuk melihat semua jadwalnya lintas lomba.</p>`; return; }
+      const lst = ArenaEngine.jadwalPeserta(daftarMatch, pid);
+      box.innerHTML = lst.length ? lst.map(m => `<div class="bg-slate-950/70 border ${m.status === "finished" ? "border-slate-800 opacity-60" : "border-slate-700"} rounded-lg px-2.5 py-1.5">${esc(barisJadwalTeks(m, pid))}</div>`).join("") : `<p class="text-slate-500">Belum ada jadwal untuk peserta ini.</p>`;
+    }
+    function salinJadwalKelasWA() {
+      const pid = gid("jk-peserta")?.value; if (!pid) return tampilNotif("Pilih kelas dulu.", "err");
+      const p = daftarPeserta.find(x => x.id === pid);
+      const teks = `*JADWAL ${String(p?.nama || pid).toUpperCase()} — ${eventConfig.namaEvent || "ARENA57"}*\n\n` + ArenaEngine.jadwalPeserta(daftarMatch, pid).filter(m => m.status !== "finished").map((m, i) => `${i + 1}. ${barisJadwalTeks(m, pid)}`).join("\n");
+      (navigator.clipboard?.writeText(teks) || Promise.reject()).then(() => tampilNotif("Jadwal disalin. Tempel di WhatsApp.")).catch(() => tampilNotif("Gagal menyalin.", "err"));
+    }
+    function cetakDokumen(judul, isi, gaya = "") {
+      let iframe = gid("print-frame");
+      if (!iframe) { iframe = document.createElement("iframe"); iframe.id = "print-frame"; iframe.style.display = "none"; document.body.appendChild(iframe); }
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(judul)}</title><style>
+        @page{size:A4;margin:12mm} body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:12px;margin:0}
+        h1{font-size:16px;margin:0 0 2px} h2{font-size:13px;margin:12px 0 4px} table{width:100%;border-collapse:collapse} th,td{border:1px solid #475569;padding:5px 7px;text-align:left;vertical-align:top}
+        th{background:#e2e8f0} .halaman{page-break-after:always} .halaman:last-child{page-break-after:auto} .kecil{color:#475569;font-size:10px}
+        .kartu{border:1.5px solid #0f172a;border-radius:6px;padding:8px 10px;margin-bottom:8px;page-break-inside:avoid;height:120mm;box-sizing:border-box} .kotak{display:inline-block;width:46px;height:26px;border:1px solid #0f172a;margin-right:4px;vertical-align:middle}
+        .ttd{display:flex;justify-content:space-between;margin-top:46px} .ttd div{text-align:center;width:44%} ${gaya}</style></head><body>${isi}</body></html>`;
+      iframe.contentDocument.open(); iframe.contentDocument.write(html); iframe.contentDocument.close();
+      setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 300);
+    }
+    const kopEvent = () => `<h1>${esc(eventConfig.namaEvent || "ARENA57")}</h1><div class="kecil">${esc(eventConfig.subjudul || "")}</div>`;
+    function cetakJadwalKelas(pid) {
+      if (!pid) return tampilNotif("Pilih kelas dulu.", "err");
+      cetakDokumen("Jadwal Kelas", htmlHalamanKelas(pid));
+    }
+    function htmlHalamanKelas(pid) {
+      const p = daftarPeserta.find(x => x.id === pid);
+      const lst = ArenaEngine.jadwalPeserta(daftarMatch, pid);
+      return `<div class="halaman">${kopEvent()}<h2>Jadwal Pertandingan — ${esc(p?.nama || pid)}</h2><table><tr><th>No</th><th>Tanggal</th><th>Jam</th><th>Lomba · Babak</th><th>Lawan</th><th>Lapangan</th></tr>${lst.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(tglIndo(m.tanggal))}</td><td>${esc(m.jam || "-")}${m.jamSelesai ? "–" + esc(m.jamSelesai) : ""}</td><td>${esc(namaLombaDari(m.caborId))} · ${esc(m.babak || "")}</td><td>${esc(pid === m.timAId ? m.timB : (pid === m.timBId ? m.timA : labelLaga(m)))}</td><td>${esc(m.lokasi || "-")}</td></tr>`).join("") || `<tr><td colspan="6">Belum ada jadwal.</td></tr>`}</table><p class="kecil">Dicetak ${new Date().toLocaleString("id-ID")}</p></div>`;
+    }
+    function cetakJadwalSemuaKelas() {
+      if (!adaEngine()) return;
+      const kelas = daftarPeserta.filter(p => p.jenis !== "individu" && daftarMatch.some(m => [m.timAId, m.timBId].includes(p.id))).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+      if (!kelas.length) return tampilNotif("Belum ada jadwal untuk dicetak.", "err");
+      cetakDokumen("Jadwal Semua Kelas", kelas.map(p => htmlHalamanKelas(p.id)).join(""));
+    }
+    function matchFilterDokumen() {
+      const t = gid("kl-tanggal").value, c = gid("kl-cabor").value;
+      return daftarMatch.filter(m => (!t || m.tanggal === t) && (c === "all" || m.caborId === c)).sort((a, b) => `${a.tanggal || ""} ${a.jam || ""}`.localeCompare(`${b.tanggal || ""} ${b.jam || ""}`));
+    }
+    function htmlKartu(m) {
+      const c = daftarLomba.find(x => x.id === m.caborId) || {};
+      const kolomSkor = c.mesin === "rally-set" ? ["Game 1", "Game 2", "Game 3"] : (c.mesin === "timer-team" ? ["Babak 1", "Babak 2", "Extra"] : ["Skor akhir"]);
+      return `<div class="kartu">${kopEvent()}<table style="margin-top:6px"><tr><th style="width:22%">Lomba</th><td>${esc(c.nama || m.caborId)} · ${esc(m.babak || "")}</td><th style="width:16%">Lapangan</th><td>${esc(m.lokasi || "-")}</td></tr><tr><th>Jadwal</th><td>${esc(tglIndo(m.tanggal))} ${esc(m.jam || "")}${m.jamSelesai ? "–" + esc(m.jamSelesai) : ""}</td><th>Wasit</th><td>${esc(m.wasit || "")}</td></tr></table>
+        <table style="margin-top:6px"><tr><th>Tim / Peserta</th>${kolomSkor.map(k => `<th style="width:56px">${k}</th>`).join("")}<th style="width:60px">Total</th></tr><tr><td style="height:30px">${esc(m.timA || "......................")}</td>${kolomSkor.map(() => "<td></td>").join("")}<td></td></tr><tr><td style="height:30px">${esc(m.timB || "......................")}</td>${kolomSkor.map(() => "<td></td>").join("")}<td></td></tr></table>
+        <div style="margin-top:6px">Pemenang: ................................................ &nbsp; WO / Walkover: ☐</div><div style="margin-top:6px">Catatan / pelanggaran / kartu: ...........................................................................................</div>
+        <div style="margin-top:4px">..............................................................................................................................................</div><div class="ttd"><div>Wasit<br><br><br>(................................)</div><div>Pencatat / Panitia<br><br><br>(................................)</div></div></div>`;
+    }
+    function cetakKartuLaga() {
+      const lst = matchFilterDokumen().filter(m => (m.status || "upcoming") !== "finished"); if (!lst.length) return tampilNotif("Tidak ada laga pada filter ini.", "err");
+      const hal = []; for (let i = 0; i < lst.length; i += 2) hal.push(`<div class="halaman">${lst.slice(i, i + 2).map(htmlKartu).join("")}</div>`);
+      cetakDokumen("Kartu Laga", hal.join(""));
+    }
+    function htmlBeritaAcara(m) {
+      const c = daftarLomba.find(x => x.id === m.caborId) || {}, reguM = toArrayWithId(m.regu);
+      const hasil = reguM.length ? reguM.sort((a, b) => Number(b.skor || 0) - Number(a.skor || 0)).map(r => `${esc(r.nama)}: ${esc(r.skor ?? 0)}`).join(" &nbsp;|&nbsp; ") : `${esc(m.timA || "-")} <b>${esc(m.skorA ?? 0)}</b> : <b>${esc(m.skorB ?? 0)}</b> ${esc(m.timB || "-")}`;
+      return `<div class="halaman">${kopEvent()}<h2>BERITA ACARA PERTANDINGAN</h2><table><tr><th style="width:26%">Lomba / Babak</th><td>${esc(c.nama || m.caborId)} · ${esc(m.babak || "")}</td></tr><tr><th>Hari, tanggal, jam</th><td>${esc(tglIndo(m.tanggal))} ${esc(m.jam || "")}${m.jamSelesai ? "–" + esc(m.jamSelesai) : ""}</td></tr><tr><th>Lapangan</th><td>${esc(m.lokasi || "-")}</td></tr><tr><th>Wasit / Juri</th><td>${esc(m.wasit || "")}</td></tr><tr><th>Hasil akhir</th><td>${hasil}</td></tr><tr><th>Pemenang</th><td>${esc(m.pemenang || (m.status === "finished" ? "Seri" : "-"))}${m.isWO ? " (menang WO)" : ""}</td></tr><tr><th>Catatan kejadian</th><td style="height:70px"></td></tr></table>
+        <p>Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p><div class="ttd"><div>Wasit / Juri<br><br><br>(................................)</div><div>Ketua Panitia<br><br><br>(................................)</div></div></div>`;
+    }
+    function cetakBeritaAcaraFilter() {
+      const lst = matchFilterDokumen().filter(m => m.status === "finished"); if (!lst.length) return tampilNotif("Belum ada laga selesai pada filter ini.", "err");
+      cetakDokumen("Berita Acara", lst.map(htmlBeritaAcara).join(""));
+    }
+    function cetakKartuSatu(id) {
+      const m = daftarMatch.find(x => x.id === id); if (!m) return;
+      cetakDokumen(m.status === "finished" ? "Berita Acara" : "Kartu Laga", m.status === "finished" ? htmlBeritaAcara(m) : `<div class="halaman">${htmlKartu(m)}</div>`);
+    }
+
+    // ---------- Matriks kelas × lomba ----------
+    const caborPerorangan = (c) => c.jenisPeserta === "perorangan";
+    function setCaborEfektif(p) {
+      if (matriksEdit[p.id]) return matriksEdit[p.id];
+      const semua = daftarLomba.filter(c => !caborPerorangan(c)).map(c => c.id);
+      return new Set(Array.isArray(p.caborIds) && p.caborIds.length ? p.caborIds : semua);
+    }
+    function renderTabMatriks() {
+      const sel = gid("mx-kelompok"); if (!sel) return;
+      const v = sel.value, kel = [...new Set(daftarPeserta.filter(p => p.jenis !== "individu").map(p => p.kelompok || "Umum"))].sort();
+      sel.innerHTML = `<option value="">Semua kelompok</option>` + kel.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join(""); sel.value = v;
+      renderMatriks(); renderTabRoster();
+      gid("pr-privasi").value = eventConfig.privasiNama || "penuh";
+    }
+    function pesertaMatriks() {
+      const k = gid("mx-kelompok")?.value || "";
+      return [...daftarPeserta].filter(p => p.jenis !== "individu" && (!k || (p.kelompok || "Umum") === k)).sort((a, b) => String(a.kelompok || "").localeCompare(String(b.kelompok || "")) || String(a.nama).localeCompare(String(b.nama), undefined, { numeric: true }));
+    }
+    function renderMatriks() {
+      const wrap = gid("mx-wrap"); if (!wrap) return;
+      const ps = pesertaMatriks();
+      if (!ps.length || !daftarLomba.length) { wrap.innerHTML = `<p class="p-6 text-center text-xs text-slate-500">Belum ada peserta atau lomba. Muat template atau tambahkan dulu.</p>`; perbaruiInfoMx(); return; }
+      wrap.innerHTML = `<table class="text-xs min-w-full"><thead class="bg-slate-950 sticky top-0 z-10"><tr><th class="p-2 text-left sticky left-0 bg-slate-950">Kelas</th>${daftarLomba.map(c => caborPerorangan(c) ? `<th class="p-2 text-slate-600 font-normal" title="Perorangan">🎯 ${esc(c.nama)}</th>` : `<th class="p-2 cursor-pointer text-cyan-300 hover:text-cyan-100" onclick="toggleKolomMx('${escJs(c.id)}')" title="Klik: centang/kosongkan seluruh kolom">${esc(c.ikon || "")}<div class="font-normal">${esc(c.nama)}</div></th>`).join("")}</tr></thead><tbody>
+        ${ps.map(p => { const ef = setCaborEfektif(p), ubah = Boolean(matriksEdit[p.id]); return `<tr class="border-t border-slate-800/70 ${ubah ? "bg-amber-500/5" : ""}" id="mx-row-${esc(p.id)}"><td class="p-2 sticky left-0 bg-slate-900 whitespace-nowrap cursor-pointer hover:text-cyan-300" onclick="toggleBarisMx('${escJs(p.id)}')"><b>${esc(p.nama)}</b> <span class="text-[10px] text-slate-500">${esc(p.kelompok || "")}</span></td>${daftarLomba.map(c => caborPerorangan(c) ? `<td class="p-2 text-center text-slate-700">–</td>` : `<td class="p-2 text-center"><input type="checkbox" class="mx-cell accent-cyan-400 w-4 h-4" data-pid="${esc(p.id)}" data-cid="${esc(c.id)}" ${ef.has(c.id) ? "checked" : ""} onchange="ubahSelMx('${escJs(p.id)}','${escJs(c.id)}',this.checked)" /></td>`).join("")}</tr>`; }).join("")}</tbody></table>`;
+      perbaruiInfoMx();
+    }
+    function ubahSelMx(pid, cid, on) {
+      const p = daftarPeserta.find(x => x.id === pid); if (!p) return;
+      const s0 = matriksEdit[pid] || new Set(setCaborEfektif(p)); on ? s0.add(cid) : s0.delete(cid); matriksEdit[pid] = s0;
+      const asal = new Set(setCaborAsal(p)); if (s0.size === asal.size && [...s0].every(x => asal.has(x))) delete matriksEdit[pid];
+      document.getElementById(`mx-row-${pid}`)?.classList.toggle("bg-amber-500/5", Boolean(matriksEdit[pid])); perbaruiInfoMx();
+    }
+    function setCaborAsal(p) { const semua = daftarLomba.filter(c => !caborPerorangan(c)).map(c => c.id); return Array.isArray(p.caborIds) && p.caborIds.length ? p.caborIds : semua; }
+    function setSel(pid, cid, on) { const el = document.querySelector(`.mx-cell[data-pid="${cssEsc(pid)}"][data-cid="${cssEsc(cid)}"]`); if (el) { el.checked = on; ubahSelMx(pid, cid, on); } }
+    function toggleKolomMx(cid) { const ps = pesertaMatriks(), semua = ps.every(p => setCaborEfektif(p).has(cid)); ps.forEach(p => setSel(p.id, cid, !semua)); }
+    function toggleBarisMx(pid) { const cs = daftarLomba.filter(c => !caborPerorangan(c)), semua = cs.every(c => setCaborEfektif(daftarPeserta.find(p => p.id === pid)).has(c.id)); cs.forEach(c => setSel(pid, c.id, !semua)); }
+    function mxPilihSemua(on) { pesertaMatriks().forEach(p => daftarLomba.filter(c => !caborPerorangan(c)).forEach(c => setSel(p.id, c.id, on))); }
+    function perbaruiInfoMx() { const el = gid("mx-jumlah-ubah"); if (el) el.textContent = Object.keys(matriksEdit).length; }
+    async function simpanMatriks() {
+      if (!cekAdmin()) return;
+      const ids = Object.keys(matriksEdit); if (!ids.length) return tampilNotif("Belum ada perubahan.", "err");
+      const u = {}; ids.forEach(id => { const arrC = [...matriksEdit[id]]; u[`participants/${id}/caborIds`] = arrC.length ? arrC : ["__none__"]; });
+      await db.ref("/").update(u); matriksEdit = {}; renderMatriks(); tampilNotif(`${ids.length} kelas diperbarui.`);
+    }
+
+    // ---------- Daftar pemain (privat) ----------
+    function renderTabRoster() {
+      const lom = gid("rp-lomba"), kel = gid("rp-kelas"), pr = gid("pr-lomba"); if (!lom) return;
+      const vl = lom.value, vk = kel.value;
+      lom.innerHTML = daftarLomba.filter(c => !caborPerorangan(c)).map(c => `<option value="${esc(c.id)}">${esc(c.ikon || "")} ${esc(c.nama)}${c.jenisPeserta === "tim-roster" ? " (pemain wajib)" : ""}</option>`).join("");
+      kel.innerHTML = daftarPeserta.filter(p => p.jenis !== "individu").sort((a, b) => String(a.nama).localeCompare(String(b.nama), undefined, { numeric: true })).map(p => `<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join("");
+      lom.value = vl || lom.value; kel.value = vk || kel.value;
+      const prl = daftarLomba.filter(caborPerorangan); pr.innerHTML = prl.length ? prl.map(c => `<option value="${esc(c.id)}">${esc(c.ikon || "")} ${esc(c.nama)}</option>`).join("") : `<option value="">(belum ada lomba perorangan, ubah Jenis Peserta di Cabang Lomba)</option>`;
+      gid("rp-maks").value = aturanJadwal.maxLombaPerSiswa || 0;
+      muatRosterForm();
+    }
+    function muatRosterForm() {
+      const c = gid("rp-lomba")?.value, k = gid("rp-kelas")?.value; if (!c || !k) return;
+      const nm = toArrayWithId(rosters[c] && rosters[c][k]).map(x => (typeof x === "string" ? x : x.nama)); // string
+      const list = Array.isArray(rosters[c]?.[k]) ? rosters[c][k] : Object.values(rosters[c]?.[k] || {});
+      gid("rp-nama").value = list.join("\n"); gid("rp-jumlah").textContent = `${list.length} pemain`; void nm;
+    }
+    async function simpanRosterSatu() {
+      if (!cekAdmin()) return;
+      const c = gid("rp-lomba").value, k = gid("rp-kelas").value; if (!c || !k) return;
+      const nm = [...new Set(gid("rp-nama").value.split("\n").map(x => x.trim()).filter(Boolean))];
+      if (nm.length) await db.ref(`private/rosters/${c}/${k}`).set(nm); else await db.ref(`private/rosters/${c}/${k}`).remove();
+      gid("rp-jumlah").textContent = `${nm.length} pemain`; tampilNotif("Daftar pemain disimpan (privat).");
+    }
+    function renderRosterRingkas() { muatRosterForm(); }
+    async function imporRosterTempel() {
+      if (!cekAdmin() || !adaEngine()) return;
+      const baris = ArenaEngine.parseBaris(gid("rp-tempel").value), baru = {}; let ok = 0; const gagal = [];
+      baris.forEach((s, i) => {
+        const [kelasT, lombaT, nama] = [s[0], s[1], s[2]]; if (!nama) return;
+        const n = ArenaEngine.normNama(kelasT), kelas = daftarPeserta.find(p => ArenaEngine.normNama(p.id) === n || ArenaEngine.normNama(p.nama) === n || ArenaEngine.normNama(p.nama) === ArenaEngine.normNama("Kelas " + kelasT));
+        const lm = ArenaEngine.cocokkanCabor(lombaT, daftarLomba);
+        if (!kelas) { gagal.push(`Baris ${i + 1}: kelas "${kelasT}" tidak ditemukan.`); return; }
+        if (!lm.ids.length) { gagal.push(`Baris ${i + 1}: lomba "${lombaT}" tidak dikenal.`); return; }
+        lm.ids.slice(0, 1).forEach(cid => { const key = `${cid}/${kelas.id}`; baru[key] = baru[key] || [...(Array.isArray(rosters[cid]?.[kelas.id]) ? rosters[cid][kelas.id] : [])]; if (!baru[key].includes(nama.trim())) baru[key].push(nama.trim()); ok++; });
+      });
+      if (!ok) { gid("rp-hasil").innerHTML = gagal.map(g => `<div class="text-rose-300">• ${esc(g)}</div>`).join("") || `<div class="text-slate-400">Tidak ada baris valid.</div>`; return tampilNotif("Tidak ada pemain yang valid.", "err"); }
+      const u = {}; Object.entries(baru).forEach(([k, v]) => { u[`private/rosters/${k}`] = v; });
+      await db.ref("/").update(u);
+      gid("rp-hasil").innerHTML = `<div class="text-emerald-300">✔ ${ok} pemain diimpor.</div>` + gagal.slice(0, 15).map(g => `<div class="text-amber-300">• ${esc(g)}</div>`).join("");
+      gid("rp-tempel").value = ""; tampilNotif(`${ok} pemain diimpor.`);
+    }
+    async function periksaRosterUI() {
+      if (!adaEngine()) return;
+      const maks = Number(gid("rp-maks").value || 0);
+      if (maks !== (aturanJadwal.maxLombaPerSiswa || 0)) { aturanJadwal.maxLombaPerSiswa = maks; await db.ref("private/aturanJadwal/maxLombaPerSiswa").set(maks); }
+      const isu = ArenaEngine.validasiRoster({ rosters, lomba: daftarLomba, peserta: daftarPeserta, aturan: aturanJadwal });
+      gid("rp-hasil").innerHTML = isu.length ? isu.slice(0, 60).map(i => `<div class="${i.tingkat === "error" ? "text-rose-300" : "text-amber-300"}">${i.tingkat === "error" ? "🔴" : "🟡"} ${esc(i.pesan)}</div>`).join("") : `<div class="text-emerald-300">✔ Tidak ada masalah pada daftar pemain.</div>`;
+    }
+
+    // ---------- Peserta perorangan & privasi ----------
+    async function simpanPrivasiNama() { if (!cekAdmin()) return; await db.ref("eventConfig/privasiNama").set(gid("pr-privasi").value); tampilNotif("Pengaturan nama tersimpan."); }
+    async function imporPerorangan() {
+      if (!cekAdmin() || !adaEngine()) return;
+      const baris = ArenaEngine.parseBaris(gid("pr-teks").value), mode = gid("pr-privasi").value, bawaan = gid("pr-lomba").value;
+      const u = {}, gagal = []; let ok = 0;
+      baris.forEach((s, i) => {
+        const [nama, kelasT, lombaT] = [s[0], s[1], s[2]]; if (!nama) return;
+        const n = ArenaEngine.normNama(kelasT);
+        const kelas = daftarPeserta.find(p => p.jenis !== "individu" && (ArenaEngine.normNama(p.id) === n || ArenaEngine.normNama(p.nama) === n || ArenaEngine.normNama(p.nama) === ArenaEngine.normNama("Kelas " + kelasT)));
+        if (!kelas) { gagal.push(`Baris ${i + 1}: kelas "${kelasT}" tidak ditemukan.`); return; }
+        let cid = bawaan;
+        if (lombaT) { const h = ArenaEngine.cocokkanCabor(lombaT, daftarLomba.filter(caborPerorangan)); if (!h.ids.length) { gagal.push(`Baris ${i + 1}: lomba perorangan "${lombaT}" tidak dikenal.`); return; } cid = h.ids[0]; }
+        if (!cid) { gagal.push(`Baris ${i + 1}: lomba belum dipilih.`); return; }
+        const id = `IND-${buatSlugId(nama + " " + kelas.id).toUpperCase()}`;
+        const ada = daftarPeserta.find(p => p.id === id), caborIds = [...new Set([...(ada?.caborIds || []), ...(u[`participants/${id}`]?.caborIds || []), cid])];
+        u[`participants/${id}`] = { id, nama: ArenaEngine.namaTampil(nama, mode), kelompok: kelas.kelompok || "Umum", kelasId: kelas.id, jenis: "individu", caborIds };
+        u[`private/atlet/${id}`] = { namaLengkap: nama.trim(), kelasId: kelas.id }; ok++;
+      });
+      if (!ok) { gid("pr-hasil").innerHTML = gagal.map(g => `<div class="text-rose-300">• ${esc(g)}</div>`).join(""); return tampilNotif("Tidak ada peserta yang valid.", "err"); }
+      await db.ref("/").update(u);
+      gid("pr-hasil").innerHTML = `<div class="text-emerald-300">✔ ${ok} peserta perorangan diimpor.</div>` + gagal.slice(0, 15).map(g => `<div class="text-amber-300">• ${esc(g)}</div>`).join("");
+      gid("pr-teks").value = ""; tampilNotif(`${ok} peserta perorangan diimpor.`);
+    }
+
+    // ---------- Impor peserta dengan pemeriksaan ----------
+    function siapkanImporPeserta(teks) {
+      if (!adaEngine()) return tampilNotif("File penjadwal.js belum terunggah.", "err");
+      const rows = ArenaEngine.bacaTabelPeserta(teks);
+      if (!rows.length) return tampilNotif("Tidak ada data untuk diimpor.", "err");
+      const h = ArenaEngine.validasiImpor(rows, { lomba: daftarLomba, pesertaAda: daftarPeserta, buatId: n => buatSlugId(n).toUpperCase() });
+      imporTertunda = h.valid;
+      const box = gid("impor-preview"); box.classList.remove("hidden");
+      box.innerHTML = `<div class="font-bold ${h.error.length ? "text-amber-300" : "text-emerald-300"}">${h.valid.length} baris valid • ${h.error.length} error • ${h.peringatan.length} peringatan</div>
+        ${h.error.slice(0, 10).map(e => `<div class="text-rose-300">🔴 Baris ${e.baris}: ${esc(e.pesan)}</div>`).join("")}
+        ${h.peringatan.slice(0, 10).map(e => `<div class="text-amber-300">🟡 Baris ${e.baris}: ${esc(e.pesan)}</div>`).join("")}
+        <div class="max-h-40 overflow-y-auto text-slate-300">${h.valid.slice(0, 40).map(v => `<div>✔ ${esc(v.nama)} <span class="text-slate-500">(${esc(v.kelompok)}${v.caborIds.length ? " • " + v.caborIds.length + " lomba" : " • semua lomba"})</span>${v.timpa ? ` <span class="text-amber-300">timpa</span>` : ""}</div>`).join("")}${h.valid.length > 40 ? `<div class="text-slate-500">…dan ${h.valid.length - 40} lainnya</div>` : ""}</div>
+        <div class="flex gap-2 pt-1"><button type="button" onclick="konfirmasiImporPeserta()" ${h.valid.length ? "" : "disabled"} class="px-3 py-2 rounded-lg font-bold bg-emerald-500 text-slate-950 disabled:opacity-40">✅ Simpan ${h.valid.length} peserta</button><button type="button" onclick="batalImporPeserta()" class="px-3 py-2 rounded-lg font-bold bg-slate-800 text-slate-200 border border-slate-700">Batal</button></div>`;
+    }
+    async function konfirmasiImporPeserta() {
+      if (!cekDb() || !imporTertunda.length) return;
+      const u = {}; imporTertunda.forEach(v => { u[`participants/${v.id}`] = { id: v.id, nama: v.nama, kelompok: v.kelompok, caborIds: v.caborIds }; });
+      await db.ref("/").update(u); const n = imporTertunda.length; batalImporPeserta(); gid("peserta-massal").value = ""; tampilNotif(`${n} peserta diimpor!`);
+    }
+    function batalImporPeserta() { imporTertunda = []; const b = gid("impor-preview"); b.classList.add("hidden"); b.innerHTML = ""; }
+
 
     function muatListenerRTDB() {
       if (typeof db === "undefined" || !db || rtdbListenersAttached) return;

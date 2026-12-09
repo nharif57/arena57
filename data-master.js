@@ -23,16 +23,20 @@
  *     "chess"      → Duel & catur           (Catur, duel 1 lawan 1)
  *     "quiz"       → Kuis banyak regu       (Cerdas Cermat)
  *     "judge"      → Penilaian juri         (Seni, Vokal, Tari)
+ *
+ * jenisPeserta   : "tim"        → cukup nama tim/kelas (class meeting)
+ *                  "tim-roster" → tim dengan daftar pemain (event resmi). Boleh tambah minPemain / maxPemain
+ *                  "perorangan" → peserta siswa per siswa (misal catur tunggal)
  */
 
 const MASTER_CABOR = [
-  { id: "futsal",        nama: "Futsal",        ikon: "⚽", kategori: "Olahraga", mesin: "timer-team", urutan: 1 },
-  { id: "basket",        nama: "Bola Basket",   ikon: "🏀", kategori: "Olahraga", mesin: "timer-team", urutan: 2 },
-  { id: "bulu-tangkis",  nama: "Bulu Tangkis",  ikon: "🏸", kategori: "Olahraga", mesin: "rally-set",  urutan: 3 },
-  { id: "tenis-meja",    nama: "Tenis Meja",    ikon: "🏓", kategori: "Olahraga", mesin: "rally-set",  urutan: 4 },
-  { id: "catur",         nama: "Catur",         ikon: "♟️", kategori: "Akademik", mesin: "chess",      urutan: 5 },
-  { id: "cerdas-cermat", nama: "Cerdas Cermat", ikon: "🧠", kategori: "Akademik", mesin: "quiz",       urutan: 6 },
-  { id: "vokal-grup",    nama: "Vokal Grup",    ikon: "🎤", kategori: "Seni",     mesin: "judge",      urutan: 7 }
+  { id: "futsal",        nama: "Futsal",        ikon: "⚽", kategori: "Olahraga", mesin: "timer-team", jenisPeserta: "tim", urutan: 1 },
+  { id: "basket",        nama: "Bola Basket",   ikon: "🏀", kategori: "Olahraga", mesin: "timer-team", jenisPeserta: "tim", urutan: 2 },
+  { id: "bulu-tangkis",  nama: "Bulu Tangkis",  ikon: "🏸", kategori: "Olahraga", mesin: "rally-set", jenisPeserta: "tim",  urutan: 3 },
+  { id: "tenis-meja",    nama: "Tenis Meja",    ikon: "🏓", kategori: "Olahraga", mesin: "rally-set", jenisPeserta: "tim",  urutan: 4 },
+  { id: "catur",         nama: "Catur",         ikon: "♟️", kategori: "Akademik", mesin: "chess", jenisPeserta: "tim",      urutan: 5 },
+  { id: "cerdas-cermat", nama: "Cerdas Cermat", ikon: "🧠", kategori: "Akademik", mesin: "quiz", jenisPeserta: "tim",       urutan: 6 },
+  { id: "vokal-grup",    nama: "Vokal Grup",    ikon: "🎤", kategori: "Seni",     mesin: "judge", jenisPeserta: "tim",      urutan: 7 }
 ];
 
 /**
